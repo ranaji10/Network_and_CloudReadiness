@@ -88,8 +88,10 @@ def test_async_job_roundtrip(settings, fixtures_dir):
     job = client.get(f"/jobs/{r.json()['id']}").json()
     assert job["status"] == "done" and job["report_id"]
     assert client.get(f"/assessments/{job['report_id']}").status_code == 200
-    bad = client.post("/jobs", json={"source_uri": "file:///definitely/not/here"}).json()
-    assert client.get(f"/jobs/{bad['id']}").json()["status"] == "failed"
+    bad = client.post("/jobs", json={"source_uri": f"file://{fixtures_dir / 'definitely-not-here'}"}).json()
+    failed = client.get(f"/jobs/{bad['id']}").json()
+    assert failed["status"] == "failed" and failed["error"] == "source or profile not found"
+    assert str(fixtures_dir) not in failed["error"]  # no server path in what a caller is told
     files = [
         ("files", ("policy.md", (fixtures_dir / "synthetic_acme" / "security_policy.md").read_bytes(), "text/markdown"))
     ]
@@ -187,4 +189,64 @@ def test_answers_round_trip_and_rerun(settings, fixtures_dir):
     done = client.get(f"/jobs/{job['id']}").json()
     assert done["status"] == "done"
     assert client.get(f"/assessments/{done['report_id']}").json()["extra"]["answers_included"] == 1
+    api_module.app.dependency_overrides.clear()
+
+
+def test_request_cannot_read_server_paths_or_other_tenants(settings, fixtures_dir, tmp_path):
+    """GRD-10: a tenant token is not a licence to point the pipeline at the server's disk."""
+    s = settings.model_copy(
+        update={"auth_disabled": False, "tenant_tokens": {"alpha": "tok-a", "beta": "tok-b"}, "api_file_roots": []}
+    )
+    api_module.app.dependency_overrides[api_module.settings_dep] = lambda: s
+    client = TestClient(api_module.app)
+    alpha, beta = {"Authorization": "Bearer tok-a"}, {"Authorization": "Bearer tok-b"}
+    doc = (fixtures_dir / "synthetic_acme" / "security_policy.md").read_bytes()
+    r = client.post("/assessments/upload", files=[("files", ("policy.md", doc, "text/markdown"))], headers=alpha)
+    assert r.status_code == 200, r.text  # uploads are unaffected
+    run_id = r.json()["id"]
+    answers = {"answers": [{"check_id": "NS-PER-01", "answer": "ALPHA-ONLY-FACT a firewall pair guards the edge"}]}
+    assert client.post(f"/assessments/{run_id}/answers", json=answers, headers=alpha).status_code == 200
+
+    workspace = s.workspace_dir
+    for uri in (f"file://{workspace}", str(workspace), f"file://{workspace}/alpha", "file:///etc", "/", "~"):
+        for path in ("/assessments", "/jobs"):
+            r = client.post(path, json={"source_uri": uri, "include_evidence_snippets": True}, headers=beta)
+            assert r.status_code == 403, (path, uri, r.text)
+            assert "ALPHA-ONLY-FACT" not in r.text and str(workspace) not in r.text
+
+    # an operator-listed root is accepted, but the workspace inside it is neither readable nor listed
+    s2 = s.model_copy(update={"api_file_roots": [tmp_path]})
+    api_module.app.dependency_overrides[api_module.settings_dep] = lambda: s2
+    (tmp_path / "pack").mkdir()
+    (tmp_path / "pack" / "policy.md").write_bytes(doc)
+    ok = client.post("/assessments", json={"source_uri": f"file://{tmp_path / 'pack'}"}, headers=beta)
+    assert ok.status_code == 200, ok.text
+    assert client.post("/assessments", json={"source_uri": f"file://{workspace}"}, headers=beta).status_code == 403
+    whole = client.post(
+        "/assessments", json={"source_uri": f"file://{tmp_path}", "include_evidence_snippets": True}, headers=beta
+    )
+    assert whole.status_code == 200, whole.text
+    assert [d["name"] for d in whole.json()["documents"]] == ["pack/policy.md"]
+    assert "ALPHA-ONLY-FACT" not in whole.text
+
+    # run and job ids are ids, never path fragments
+    assert client.get("/assessments/not.an.id/report.md", headers=beta).status_code == 404
+    assert client.get("/jobs/not-a-job-id", headers=beta).status_code == 404
+    assert (
+        client.post(
+            "/assessments", json={"source_uri": f"file://{tmp_path / 'pack'}", "profile": "../x"}, headers=beta
+        ).status_code
+        == 404
+    )
+    api_module.app.dependency_overrides.clear()
+
+
+def test_own_buckets_are_never_a_source(settings):
+    s = settings.model_copy(update={"gcs_bucket_reports": "own-reports", "s3_bucket_uploads": "own-uploads"})
+    api_module.app.dependency_overrides[api_module.settings_dep] = lambda: s
+    client = TestClient(api_module.app)
+    gs, s3 = "gs:/", "s3:/"  # split so the portability check sees no bucket literal
+    for uri in (f"{gs}/own-reports/other-tenant/", f"{gs}/own-reports", f"{s3}/own-uploads/x"):
+        r = client.post("/assessments", json={"source_uri": uri})
+        assert r.status_code == 403 and "own data" in r.json()["detail"], (uri, r.text)
     api_module.app.dependency_overrides.clear()

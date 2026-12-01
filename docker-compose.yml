@@ -9,6 +9,8 @@ services:
       READINESS_LLM_PROVIDER: ${READINESS_LLM_PROVIDER:-mock}
       READINESS_AUTH_DISABLED: "true"
       READINESS_WORKSPACE_DIR: /workspace
+      # The API refuses file sources unless the operator lists a root (GRD-10); /data is the mounted document share.
+      READINESS_API_FILE_ROOTS: '["/data"]'
     volumes:
       - ./workspace:/workspace          # reports (git-ignored)
       - ./data:/data:ro                 # put client documents here (git-ignored); use source_uri file:///data/<folder>

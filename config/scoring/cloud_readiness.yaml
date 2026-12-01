@@ -8,9 +8,11 @@ pillars:
   - id: compute
     name: Compute & Runtime Inventory
     weight: 20
+    doc_classes: [inventory, architecture, operations]   # home documents of this pillar's checks
     checks:
       - id: CR-CMP-01
         title: Complete server / VM inventory with specs and OS versions
+        asks_for: artefact
         points: 5
         ccm: [DCS-06, DCS-07, UEM-04]
         signals: [inventory, cmdb, "vm list", "server list", "asset register", vcpu, "ram", "os version", "windows server", "rhel", ubuntu, "hypervisor", vmware, "hyper-v"]
@@ -18,6 +20,7 @@ pillars:
         question: Is there a complete inventory of servers/VMs with CPU, RAM, OS and ownership?
       - id: CR-CMP-02
         title: Application portfolio with dependencies and criticality
+        asks_for: artefact
         points: 5
         ccm: [BCR-02, AIS-01]
         signals: ["application portfolio", "application inventory", "dependency map", "dependencies", "business criticality", "tier 1", "mission critical", "application owner"]
@@ -30,6 +33,7 @@ pillars:
         question: Are workloads containerised or is there orchestration experience?
       - id: CR-CMP-04
         title: Utilisation data available for right-sizing
+        asks_for: artefact
         points: 3
         ccm: [DCS-17]
         signals: [utilization, utilisation, "cpu usage", "peak load", "capacity report", "performance baseline", "monitoring data", "right-sizing", "rightsizing"]
@@ -37,27 +41,32 @@ pillars:
   - id: data
     name: Data & Storage
     weight: 20
+    doc_classes: [data_storage, inventory, backup_dr, security_policy, compliance_audit]   # home documents of this pillar's checks
     checks:
       - id: CR-DAT-01
         title: Database engines, versions and sizes documented
+        asks_for: artefact
         points: 5
         ccm: [DSP-03]
         signals: ["sql server", oracle, postgres, postgresql, mysql, mariadb, mongodb, "db2", "database size", "database version", "schema"]
         question: Are all databases, versions and sizes documented?
       - id: CR-DAT-02
         title: Storage volumes, file shares and IOPS requirements known
+        asks_for: artefact
         points: 4
         ccm: [DSP-03]
         signals: [nfs, smb, cifs, san, nas, "file share", iops, "storage volume", "terabyte", "tb", "object storage", "block storage"]
         question: Are storage volumes, file shares and performance needs quantified?
       - id: CR-DAT-03
         title: Data classification and residency requirements defined
+        asks_for: artefact
         points: 5
         ccm: [DSP-04, DSP-19]
         signals: ["data classification", "data residency", "residency", "data sovereignty", "pii", "personal data", "confidential", "restricted", "gdpr", "dpdp"]
         question: Is data classified and are residency constraints documented?
       - id: CR-DAT-04
         title: Backup and retention policies documented
+        asks_for: artefact
         points: 3
         ccm: [BCR-08, DSP-16]
         signals: ["backup policy", "retention", "retention period", "backup schedule", "snapshot", "archive"]
@@ -65,6 +74,7 @@ pillars:
   - id: network_identity
     name: Networking & Identity for Cloud
     weight: 20
+    doc_classes: [network, architecture, identity]   # home documents of this pillar's checks
     checks:
       - id: CR-NET-01
         title: Connectivity plan (VPN / interconnect / bandwidth) for hybrid operation
@@ -94,9 +104,11 @@ pillars:
   - id: security_compliance
     name: Security & Compliance Alignment
     weight: 20
+    doc_classes: [security_policy, compliance_audit, architecture, operations]   # home documents of this pillar's checks
     checks:
       - id: CR-SEC-01
         title: Compliance obligations identified (SOC 2, ISO 27001, PCI DSS, HIPAA, local regulation)
+        asks_for: artefact
         points: 5
         ccm: [GRC-07, A&A-04]
         signals: ["soc 2", "soc2", "iso 27001", "iso27001", "pci dss", "pci-dss", hipaa, gdpr, "dpdp", "rbi", "sebi", "nist", "compliance"]
@@ -122,15 +134,18 @@ pillars:
   - id: cost_licensing
     name: Cost, Licensing & Operations
     weight: 20
+    doc_classes: [contract_license, operations]   # home documents of this pillar's checks
     checks:
       - id: CR-COS-01
         title: Software licences and enterprise agreements inventoried
+        asks_for: artefact
         points: 5
         ccm: [STA-03, GRC-01]
         signals: [license, licence, "enterprise agreement", "software assurance", "byol", "subscription", "support contract", "renewal date"]
         question: Are licences and agreements inventoried with renewal dates and portability?
       - id: CR-COS-02
         title: Current infrastructure cost baseline (TCO) known
+        asks_for: artefact
         points: 4
         ccm: [GRC-02]
         signals: [tco, "total cost of ownership", "capex", "opex", "cost baseline", "hardware amortization", "depreciation", "monthly cost", "annual cost", "budget"]

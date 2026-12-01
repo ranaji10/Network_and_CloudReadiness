@@ -46,7 +46,7 @@ stories:
     branch: ""
     depends_on: [API-03]
     acceptance: "OIDC login; tokens issued per user; audit carries user id"
-    notes: ""
+    notes: "deferred 2026-12-01: SSO waits until a client asks for it"
   - id: API-06
     title: Async assessments with job status endpoint
     status: done
@@ -65,3 +65,12 @@ stories:
     depends_on: [API-01]
     acceptance: "/docs reachable behind auth; schema checked in CI"
     notes: "docs/api/openapi.json exported by scripts/export_openapi.py and checked in CI; docs/api/README.md"
+  - id: API-08
+    title: Run-to-run comparison (what moved the score since the last assessment)
+    status: todo
+    phase: 4
+    owner: ""
+    branch: ""
+    depends_on: [API-01]
+    acceptance: "GET /assessments/{id}/diff/{other} lists checks whose verdict changed and the documents that changed them"
+    notes: ""

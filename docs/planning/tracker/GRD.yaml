@@ -32,16 +32,16 @@ stories:
   - id: GRD-04
     title: Review redaction output on a real document pack before enabling egress
     status: todo
-    phase: 1
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [GRD-01]
     acceptance: "readiness redact run on a real pack; gaps fixed in config/redaction.yaml; sign-off ADR written"
-    notes: ""
+    notes: "rehearsed on the fictional Aamar Mach pack 2026-12-01: IPs (1,852), FQDNs (307), phones and e-mails are replaced, but the organisation name survives 642 times, unqualified host names 843, site codes 1,210, product names 582, project ids 104, plus owner and approver names. Not ready for a real model on client text. Closing it needs GRD-13 (and GRD-05), then the review on a real pack and the sign-off ADR"
   - id: GRD-05
     title: Optional Presidio-based PII detection
     status: todo
-    phase: 2
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [GRD-04]
@@ -50,7 +50,7 @@ stories:
   - id: GRD-06
     title: Egress perimeter (VPC Service Controls or equivalent) around the runtime
     status: todo
-    phase: 2
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [INF-03]
@@ -59,7 +59,7 @@ stories:
   - id: GRD-07
     title: Tool assesses itself with security_only profile above grade B
     status: todo
-    phase: 5
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [SCR-04]
@@ -83,3 +83,39 @@ stories:
     depends_on: [GRD-01]
     acceptance: "API flag to render a share-safe report with mask mode and no document names"
     notes: "share_safe run option (CLI --share-safe, API share_safe, env READINESS_SHARE_SAFE): mask mode, no snippets, doc-<hash> labels, tenant id withheld; label map only in audit.jsonl"
+  - id: GRD-10
+    title: API requests cannot read server-local paths or another tenant's data through source_uri
+    status: done
+    phase: 7
+    owner: claude-code
+    branch: claude/festive-mayer-h8sisu
+    depends_on: [API-02]
+    acceptance: "POST /assessments and /jobs refuse file sources and the deployment's own buckets unless the operator allows a root; cross-tenant test in test_api.py"
+    notes: "API refuses file sources outside READINESS_API_FILE_ROOTS (empty by default) and the deployment's own buckets; the workspace is never a source on any surface; ids validated; errors carry no server paths. .env.example could not be edited from the agent session: add READINESS_API_FILE_ROOTS=[] there by hand"
+  - id: GRD-11
+    title: System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters)
+    status: done
+    phase: 7
+    owner: claude-code
+    branch: claude/festive-mayer-h8sisu
+    depends_on: [DOC-07]
+    acceptance: "os.system, os.popen, importlib.import_module, __import__ and HTTP client imports under src/readiness outside adapters fail make check"
+    notes: "scripts/check_no_system_access.py parses the source with ast: imports anywhere (functions, multi-line, aliases), os shell-outs and spawns, eval/exec/__import__, import_module of a computed or forbidden name, and HTTP clients outside src/readiness/adapters. Stops accidents, not a determined author; documented as such"
+  - id: GRD-12
+    title: Independent security review before the first client
+    status: todo
+    phase: 7
+    owner: ""
+    branch: ""
+    depends_on: [GRD-10, INF-04]
+    acceptance: "external reviewer tests the hosted API (authn, tenant isolation, upload parsing); findings closed or accepted in an ADR"
+    notes: ""
+  - id: GRD-13
+    title: Engagement term list (client, brand, site and people names redacted from text and file names)
+    status: todo
+    phase: 7
+    owner: ""
+    branch: ""
+    depends_on: [GRD-01]
+    acceptance: "operator supplies the names for an engagement (file or flag); they are pseudonymised in text, document names and prompts; none of them appears in a prompt on the realistic pack"
+    notes: "found by the GRD-04 rehearsal: regex rules cannot know a client's own names. Cheap and deterministic; complements GRD-05 (NER)"

@@ -28,6 +28,56 @@ def test_forbidden_import_is_flagged():
     assert [f.split("'")[1] for f in findings] == ["socket", "paramiko", "subprocess"]
 
 
+def test_imports_are_found_wherever_and_however_they_are_written():
+    """GRD-11: the first check matched import lines with a regular expression and missed all of these."""
+    text = (
+        "def f():\n"
+        "    import socket as s\n"  # inside a function, aliased
+        "    return s\n"
+        "from os import (\n"
+        "    path,\n"
+        "    system,\n"  # multi-line import of a shell-out
+        ")\n"
+        "import importlib\n"
+        "m = importlib.import_module('sub' + 'process')\n"  # computed name
+        "n = importlib.import_module('paramiko.client')\n"
+        "ok = importlib.import_module('readiness.models')\n"
+        "system('id')\n"
+    )
+    findings = mod.check_source_file("src/readiness/x.py", text)
+    assert [int(f.split(":")[1]) for f in findings] == [2, 9, 10, 12]
+    assert "socket" in findings[0] and "computed name" in findings[1] and "paramiko" in findings[2]
+    assert "os.system" in findings[3]
+
+
+def test_shell_outs_and_code_loading_are_flagged():
+    text = (
+        "import os\n"
+        "import os as o\n"
+        "import asyncio\n"
+        "os.system('ls')\n"
+        "o.popen('ls')\n"
+        "os.execvp('sh', ['sh'])\n"
+        "os.path.join('a', 'b')\n"  # fine
+        "os.environ.get('X')\n"  # fine
+        "eval('1')\n"
+        "__import__('socket')\n"
+        "asyncio.create_subprocess_exec('ls')\n"
+    )
+    findings = mod.check_source_file("src/readiness/x.py", text)
+    assert [int(f.split(":")[1]) for f in findings] == [4, 5, 6, 9, 10, 11]
+    assert mod.check_source_file("src/readiness/x.py", "def broken(:\n")[0].endswith(")")  # unparsable = finding
+
+
+def test_http_clients_only_in_adapters():
+    text = "import httpx\nfrom urllib import request\nimport urllib.parse\nimport http.client\nimport requests\n"
+    outside = mod.check_source_file("src/readiness/pipeline.py", text)
+    assert [f.split("'")[1] for f in outside] == ["httpx", "urllib.request", "http.client", "requests"]
+    assert mod.check_source_file("src/readiness/adapters/sources/sharepoint.py", text) == []
+    # a protocol client stays forbidden even in an adapter
+    assert mod.check_source_file("src/readiness/adapters/sources/x.py", "import paramiko\n") != []
+
+
 def test_non_document_scheme_is_flagged():
     text = 'if scheme == "file":\n    pass\nif scheme == "ssh":\n    pass\n'
     assert len(mod.check_registry_schemes("registry.py", text)) == 1

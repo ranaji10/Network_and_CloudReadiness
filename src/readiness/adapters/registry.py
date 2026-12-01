@@ -18,7 +18,12 @@ def make_source(uri: str, settings: Settings) -> DocumentSource:
     if scheme == "file":
         from readiness.adapters.sources.local_fs import LocalFolderSource
 
-        return LocalFolderSource(Path(rest), max_bytes=settings.max_doc_bytes)
+        # The tool's own workspace (reports, answers, pseudonym maps of every tenant) is never a source (GRD-10).
+        workspace = Path(settings.workspace_dir).expanduser().resolve()
+        root = Path(rest).expanduser().resolve()
+        if root == workspace or workspace in root.parents:
+            raise PermissionError("The assessor's own workspace cannot be assessed as a document source")
+        return LocalFolderSource(Path(rest), max_bytes=settings.max_doc_bytes, exclude=[workspace])
     if scheme == "gs":
         from readiness.adapters.sources.gcs import GCSSource
 

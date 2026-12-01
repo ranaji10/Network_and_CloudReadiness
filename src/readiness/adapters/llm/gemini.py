@@ -72,4 +72,7 @@ class GeminiLLM:
         parsed = getattr(resp, "parsed", None)
         if isinstance(parsed, schema):
             return parsed
-        return schema.model_validate_json(resp.text)
+        text = getattr(resp, "text", None)
+        if not text:  # blocked or empty candidate: the SDK returns None rather than raising
+            raise RuntimeError("Model returned no parseable structured output")
+        return schema.model_validate_json(text)

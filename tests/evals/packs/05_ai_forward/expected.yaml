@@ -13,15 +13,15 @@ checks:
   NS-DET-02: unknown
   CR-SEC-02: unknown
 rules:
-  overall_score: 52.0
-  overall_coverage: 60.2
+  overall_score: 45.1
+  overall_coverage: 53.1
   domains:
     network_security:
-      score: 44.6
-      coverage: 58.3
+      score: 38.7
+      coverage: 48.3
     cloud_readiness:
-      score: 26.2
-      coverage: 34.0
+      score: 13.1
+      coverage: 25.0
     agentic_ai_readiness:
       score: 100.0
       coverage: 100.0

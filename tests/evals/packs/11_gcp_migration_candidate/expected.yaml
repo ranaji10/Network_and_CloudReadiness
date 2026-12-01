@@ -13,15 +13,15 @@ checks:
   CR-COS-02: met
   AI-INT-03: unknown
 rules:
-  overall_score: 75.1
-  overall_coverage: 78.7
+  overall_score: 74.1
+  overall_coverage: 76.9
   domains:
     cloud_readiness:
       score: 97.5
       coverage: 100.0
     network_security:
-      score: 69.1
-      coverage: 72.9
+      score: 67.4
+      coverage: 67.9
     agentic_ai_readiness:
-      score: 14.6
+      score: 11.7
       coverage: 21.2

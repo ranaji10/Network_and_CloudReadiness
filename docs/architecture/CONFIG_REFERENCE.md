@@ -52,7 +52,11 @@ Grades use `>=`: A at or above `grade_a`, B at or above `grade_b`, C at or above
 |---|---|---|---|
 | `met_min_signals` | integer | `2` | Distinct weak signals needed for MET when no strong signal matched |
 | `partial_points_ratio` | number | `0.5` | Share of a check's points awarded for PARTIAL |
-| `negative_overrides` | boolean | `true` | A negative signal match forces NOT_MET |
+| `negative_overrides` | boolean | `true` | A negative signal match forces NOT_MET, subject to `negative_with_evidence` |
+| `negative_with_evidence` | `partial` or `not_met` | `partial` | A negative statement beside enough evidence of the control outside that statement is an exception: PARTIAL. `not_met` makes any negative a FAIL (SCR-11) |
+| `outside_home_docs` | `no_evidence`, `partial` or `full` | `no_evidence` | What signals found only outside a check's home documents are worth when the pack has home documents for it (SCR-11) |
+| `without_home_docs` | `no_evidence`, `partial` or `full` | `partial` | The same, when the pack has no home document for the check at all |
+| `stated_gap_min_hits` | integer | `1` | Stated weaknesses (`gap_language.yaml`) needed to hold a `control` check at PARTIAL instead of MET; `0` switches the rule off |
 | `llm_override_min_confidence` | number | `0.6` | Minimum confidence for an LLM verdict to replace the rule verdict |
 | `dedupe_by_product` | boolean | `true` | Merge actions whose preferred option shares a product family into one action listing every check it closes (see *Product-family merge*) |
 | `max_cost_band` | `none`, `low`, `medium`, `high` or unset | unset | Drop catalog options whose `cost_band` is above this one; unset keeps every option (see *Cost bands*). `public_sector` sets `medium` |
@@ -92,7 +96,8 @@ The pillar maximum is the sum of its checks' `points`; it is never written in th
 | `signals` | list of string | `[]` | Weak evidence; each distinct entry that matches counts once |
 | `strong_signals` | list of string | `[]` | One match is MET on its own; also counts as a distinct signal |
 | `negative_signals` | list of string | `[]` | A match is NOT_MET when `negative_overrides` is true; recorded in evidence as `NEGATIVE:<signal>` |
-| `doc_classes` | list of string | `[]` | Restrict the search to documents of these classes; falls back to all relevant documents when none match |
+| `doc_classes` | list of string | the pillar's | Home documents: the classes of document that describe this control. Also a pillar field; a check without its own inherits the pillar's. Signals elsewhere are mentions (`rules.outside_home_docs`, `rules.without_home_docs`) |
+| `asks_for` | `control` or `artefact` | `control` | `artefact`: the check asks whether a register or inventory exists; stated weaknesses are listed but do not lower it |
 | `question` | string | `""` | Question for the LLM judge; the title is used when empty |
 | `tags` | list of string | `[]` | Free-form, unused by the engine |
 
@@ -100,8 +105,10 @@ Valid `doc_classes` values are the `DocClass` enum: `architecture`, `network`, `
 `compliance_audit`, `inventory`, `data_storage`, `identity`, `backup_dr`, `contract_license`, `ai_ml`,
 `operations`, `questionnaire`. Documents classified `irrelevant` or with empty text are never searched.
 `questionnaire` is assigned by the pipeline to stored questionnaire answers (`readiness answer`,
-`POST /assessments/{id}/answers`); such documents are searched by every check regardless of its
-`doc_classes`, and only their answer text is scored.
+`POST /assessments/{id}/answers`); such documents are home evidence for every check, and only their answer
+text is scored. An unknown class name fails at load. A document has a primary class and, when other classes
+score at least half as much, secondary classes (`ExtractedDocument.classes`, ING-10); it is a home document of
+a check when any of them is listed. The classifier weighs the file name six times a body keyword.
 
 ### Signal matching
 
@@ -112,12 +119,38 @@ each side of the match) are included only when `READINESS_INCLUDE_EVIDENCE_SNIPP
 
 ### Status rules (in this order)
 
+"Evidence" below means signals in home documents (all signals when the rule in force is `full`). "Passes" means
+a strong signal, a home document whose title names a signal, or distinct signals >= `met_min_signals`.
+
 | Condition | Status | Confidence recorded |
 |---|---|---|
-| Any negative signal matched and `negative_overrides` is true | NOT_MET | 0.6 |
-| Any strong signal matched, or distinct matched signals >= `met_min_signals` | MET | 0.7 |
-| At least one distinct signal matched | PARTIAL | 0.5 |
+| A negative signal matched, `negative_overrides` is true, and the evidence outside the statements carrying the negative passes (with `negative_with_evidence: partial`) | PARTIAL | 0.55 |
+| A negative signal matched and `negative_overrides` is true, otherwise | NOT_MET | 0.6 |
+| The evidence passes, the check is a `control`, and home documents state >= `stated_gap_min_hits` weaknesses in the same sentence or row as a signal | PARTIAL | 0.55 |
+| The evidence passes | MET | 0.7 |
+| At least one signal in a home document | PARTIAL | 0.5 |
+| Signals only outside home documents, rule in force is `partial` | PARTIAL | 0.4 |
+| Signals only outside home documents, rule in force is `no_evidence` | UNKNOWN | 0.3 |
 | Nothing matched | UNKNOWN | 0.3 |
+
+The rule in force is `outside_home_docs` when the pack holds at least one home document for the check, else
+`without_home_docs`. Each evidence row carries a `kind`: `signal`, `mention`, `negative` or `gap` (with the
+configured phrase in `gap`); `CheckResult.stated_gaps` counts the weaknesses, and the report lists them in
+section 3a.
+
+### Stated weaknesses (`config/gap_language.yaml`)
+
+| Field | Type | Default | Meaning |
+|---|---|---|---|
+| `version` | string | `"1"` | Informational |
+| `window_chars` | integer | `160` | How far either side of a signal a statement may reach (20 to 1000) |
+| `max_occurrences_per_signal` | integer | `40` | Occurrences of one signal examined per document |
+| `phrases` | list of string | `[]` | Ways a document says something is late, missing, excepted or not working; signal syntax; an invalid regular expression fails at load |
+
+A statement is the table row a signal sits in (a line with cell separators), otherwise its sentence plus a
+following sentence that refers back ("However, ..."), never more than `window_chars` either side. An absent
+file means no gap detection. Agreement of the rules with a human answer key on a realistic pack is measured by
+`make eval-realistic` (`tests/evals/realistic/README.md`).
 
 With the LLM judge enabled, each pillar is sent to the model with all its check questions and a selection
 of the redacted documents. A verdict replaces the rule result only when its confidence is at least
@@ -288,7 +321,9 @@ Read only when the profile sets `migration_waves: true`. Validated by `readiness
 | `version` | string | `"1"` | Informational |
 | `default_wave` | string | required | Wave id for rows that match no signal; must be one of the wave ids |
 | `max_rows_per_wave` | integer | `25` | Rows listed per wave in `report.json` and `report.md`; `count` is always the full number |
-| `header_cells` | list of string | `[]` | Lower-case first-cell values that mark a header row (`hostname`, `name`, ...) |
+| `system_columns` | list of string | `[]` | Lower-case header cells that name a host (`hostname`, `server`, ...); a table is read only when its header has one. `header_cells` is accepted as an older name |
+| `application_columns` | list of string | `[]` | Used only when no table in the pack has a system column (an application portfolio) |
+| `table_hints` | list of string | `[]` | The header must also have one of these cells, or a cell starting with one (`os`, `vcpu`, `site`, ...); empty = no such requirement |
 | `waves` | list of wave | required | At least one; ids must be unique |
 
 Wave fields: `id` (string), `name` (string, report heading), `order` (integer, report order and precedence),
@@ -297,16 +332,18 @@ check signals; an invalid regular expression fails at load).
 
 ### How rows are placed
 
-1. Only documents classified `inventory` (keyword or LLM classifier) with non-empty text are read, after redaction.
-2. Each line is a row. Blank lines, `## sheet:` markers from XLSX extraction, Markdown table rules and lines
-   without a letter are skipped. Cells are split on `,`, `|`, tab and `;`; the system label is the first cell,
-   or the first word when the line has a single cell, cut at 60 characters.
-3. A row is a header when its first cell is in `header_cells`, or when it is the first row of the document and
-   contains no digit.
-4. The same label twice in one document counts once.
+1. Only documents with `inventory` among their classes and non-empty text are read, after redaction.
+2. Only tables of systems are read (REC-07): a header row with a cell in `system_columns` and one matching
+   `table_hints`, then data rows until a blank line, an XLSX `## sheet:` marker, a line too short to reach the
+   system column, or the next header. Cells are split on `|` and tab, or on `,` and `;` for CSV. The system
+   label is the cell in the system column, cut at 60 characters. Prose and other tables are ignored.
+3. When no table in the pack has a system column, tables with an `application_columns` header are read
+   instead. The two kinds are never mixed.
+4. The same label counts once, however many sheets and documents list it.
 5. Waves are tested in descending `order`; the first wave with a matching signal takes the row and the first
    matching signal in that wave's list is the `reason`. No match: `default_wave` with the reason
    `no signal matched (default wave)`.
+6. In a share-safe run every label is replaced by `system-NNN`.
 
 Output: `AssessmentReport.migration_waves` (`MigrationWavePlan`: `waves[]` with `id`, `name`, `order`,
 `description`, `count`, `systems[]` of `{system, reason, source_doc}`, plus `inventory_documents`,

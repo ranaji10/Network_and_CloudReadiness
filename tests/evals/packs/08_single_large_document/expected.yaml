@@ -12,15 +12,15 @@ checks:
   AI-INT-03: unknown
   AI-INT-04: unknown
 rules:
-  overall_score: 91.8
+  overall_score: 86.1
   overall_coverage: 93.8
   domains:
     network_security:
-      score: 100.0
+      score: 95.8
       coverage: 100.0
     cloud_readiness:
       score: 100.0
       coverage: 100.0
     agentic_ai_readiness:
-      score: 67.1
+      score: 51.2
       coverage: 75.0

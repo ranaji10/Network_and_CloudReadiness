@@ -14,7 +14,7 @@ stories:
   - id: LLM-02
     title: Anthropic adapter verified end to end
     status: todo
-    phase: 1
+    phase: 6
     owner: ""
     branch: ""
     depends_on: [GRD-04]
@@ -28,7 +28,7 @@ stories:
     branch: ""
     depends_on: [LLM-02]
     acceptance: "READINESS_LLM_PROVIDER=bedrock works from an AWS runtime role"
-    notes: ""
+    notes: "deferred 2026-12-01 by the product owner: AWS waits until a client asks for it"
   - id: LLM-04
     title: Mock provider with canned responses for tests
     status: done
@@ -56,3 +56,12 @@ stories:
     depends_on: [LLM-01]
     acceptance: "judge cost per run halves on a 100-document pack"
     notes: "per-pillar document pre-selection (judge_max_docs_per_pillar=8), batching (judge_batch_chars), cacheable static prefix with Anthropic cache_control; 100-doc synthetic pack: input tokens -86%, calls -67%; scores unchanged"
+  - id: LLM-07
+    title: Provider comparison (Gemini vs Claude) against the answer key
+    status: in_progress
+    phase: 6
+    owner: claude-code
+    branch: claude/festive-mayer-h8sisu
+    depends_on: [SCR-10, LLM-02]
+    acceptance: "same pack, same prompts: agreement with the SCR-10 key, cost and latency per provider; default chosen in an ADR"
+    notes: "harness ready: scripts/eval_answer_key.py --judge reports agreement with the SCR-10 key, calls, tokens, cost and seconds per run; docs/runbooks/COMPARE_JUDGES.md. Judge prompt now carries the assessor rubric and long documents are sent as signal-centred excerpts instead of their first characters. NOT RUN YET: needs a Gemini and a Claude API key from the product owner; the ADR follows the runs"

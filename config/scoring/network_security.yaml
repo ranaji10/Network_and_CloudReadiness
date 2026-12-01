@@ -1,6 +1,8 @@
 # Network security domain. Edit freely: weights, points, signals and CCM mappings are all configuration.
 # signals: case-insensitive words/regexes that count as evidence. strong_signals: one hit = PASS.
 # negative_signals: evidence the control is explicitly absent -> FAIL. ccm: CSA CCM v4.1 control ids.
+# doc_classes (pillar, or check to override): the kinds of document that describe the control. The same
+# words in any other document are a mention, not evidence; see config/README.md, "Home documents".
 id: network_security
 name: Network Security
 version: "1.0"
@@ -9,6 +11,7 @@ pillars:
   - id: perimeter
     name: Perimeter & Edge Defence
     weight: 25
+    doc_classes: [network, architecture, security_policy, compliance_audit]   # home documents of this pillar's checks
     checks:
       - id: NS-PER-01
         title: Stateful / next-generation firewall at every internet ingress
@@ -40,6 +43,7 @@ pillars:
   - id: segmentation
     name: Segmentation & Architecture
     weight: 25
+    doc_classes: [network, architecture, security_policy, compliance_audit]   # home documents of this pillar's checks
     checks:
       - id: NS-SEG-01
         title: Network segmented into zones (DMZ / app / data / management)
@@ -51,6 +55,7 @@ pillars:
         question: Is the network segmented into security zones with controlled east-west traffic?
       - id: NS-SEG-02
         title: Current network topology diagram and IP/CIDR schema exist
+        asks_for: artefact
         points: 5
         ccm: [I&S-08]
         signals: ["network diagram", "topology", "ip plan", "ip schema", "cidr", "address plan", "routing table", "subnet plan"]
@@ -71,6 +76,7 @@ pillars:
   - id: identity
     name: Identity & Access
     weight: 20
+    doc_classes: [identity, security_policy, compliance_audit]   # home documents of this pillar's checks
     checks:
       - id: NS-IAM-01
         title: Central identity provider with SSO
@@ -101,6 +107,7 @@ pillars:
   - id: detection
     name: Detection, Logging & Response
     weight: 20
+    doc_classes: [operations, security_policy, network, compliance_audit]   # home documents of this pillar's checks
     checks:
       - id: NS-DET-01
         title: Centralised logging / SIEM with retention policy
@@ -129,6 +136,7 @@ pillars:
   - id: resilience
     name: Resilience & Data Protection
     weight: 10
+    doc_classes: [backup_dr, network, architecture, security_policy, data_storage, compliance_audit]   # home documents of this pillar's checks
     checks:
       - id: NS-RES-01
         title: Encryption in transit (TLS 1.2+) and at rest

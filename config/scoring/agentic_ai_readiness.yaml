@@ -8,6 +8,7 @@ pillars:
   - id: data_foundations
     name: Data Foundations
     weight: 25
+    doc_classes: [data_storage, ai_ml, architecture]   # home documents of this pillar's checks
     checks:
       - id: AI-DAT-01
         title: Data catalogue / inventory with owners and classification
@@ -36,6 +37,7 @@ pillars:
   - id: integration
     name: Integration & Platform
     weight: 25
+    doc_classes: [ai_ml, architecture]   # home documents of this pillar's checks
     checks:
       - id: AI-INT-01
         title: Core systems expose APIs (REST/GraphQL/events) agents can call
@@ -70,9 +72,11 @@ pillars:
   - id: governance
     name: AI Governance & Risk
     weight: 25
+    doc_classes: [ai_ml, security_policy, compliance_audit]   # home documents of this pillar's checks
     checks:
       - id: AI-GOV-01
         title: AI acceptable-use / responsible AI policy
+        asks_for: artefact
         points: 5
         ccm: [GRC-01, HRS-02]
         signals: ["ai policy", "acceptable use of ai", "responsible ai", "ai governance", "ai ethics", "generative ai policy", "ai usage policy", "ai act"]
@@ -91,6 +95,7 @@ pillars:
         question: Are consequential agent actions gated by human approval?
       - id: AI-GOV-04
         title: Model / agent inventory and ownership
+        asks_for: artefact
         points: 3
         ccm: [DCS-07, GRC-06]
         signals: ["model inventory", "agent inventory", "model card", "ai inventory", "model owner", "agent owner", "ai register"]
@@ -104,6 +109,7 @@ pillars:
   - id: agent_security
     name: Agent Security & Operations
     weight: 25
+    doc_classes: [ai_ml, identity, operations, security_policy]   # home documents of this pillar's checks
     checks:
       - id: AI-SEC-01
         title: Least-privilege identities for agents and service accounts

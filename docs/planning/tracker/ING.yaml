@@ -55,7 +55,7 @@ stories:
     branch: ""
     depends_on: [INF-06]
     acceptance: "s3://bucket/prefix assessed from an AWS runtime role"
-    notes: ""
+    notes: "deferred 2026-12-01 by the product owner: AWS waits until a client asks for it"
   - id: ING-07
     title: Optional LLM classifier behind READINESS_USE_LLM_CLASSIFIER
     status: done
@@ -83,3 +83,21 @@ stories:
     depends_on: [ING-02]
     acceptance: "slides and legacy Office files produce text"
     notes: "office extra (python-pptx, xlrd, olefile); .doc via piece table with printable-run fallback; synthetic_office fixtures; container installs the extra; agents/requirements.txt not extended"
+  - id: ING-10
+    title: Classifier weighs the document title and headings above body keywords
+    status: done
+    phase: 6
+    owner: claude-code
+    branch: claude/festive-mayer-h8sisu
+    depends_on: [ING-03]
+    acceptance: "firewall rule set classed network, DR plan backup_dr, utilisation export inventory on the realistic pack; pinned in the eval"
+    notes: "title counts six body hits, title vocabulary per class, secondary classes (ExtractedDocument.classes); pinned in tests/evals/test_realistic.py"
+  - id: ING-11
+    title: SharePoint / OneDrive source (read-only, client-granted)
+    status: todo
+    phase: 2
+    owner: ""
+    branch: ""
+    depends_on: [ING-01]
+    acceptance: "sharepoint://site/library assessed with a read-only app grant; scheme added to the allow-list and the ADR"
+    notes: ""

@@ -9,19 +9,43 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 | Epic | Name | todo | in_progress | blocked | done | total |
 |---|---|---:|---:|---:|---:|---:|
 | AGT | Agents and ADK | 1 | 0 | 0 | 4 | 5 |
-| API | API and UI | 1 | 0 | 0 | 6 | 7 |
+| API | API and UI | 2 | 0 | 0 | 6 | 8 |
 | DOC | Docs and governance | 0 | 0 | 0 | 7 | 7 |
 | FND | Foundation | 0 | 0 | 0 | 8 | 8 |
-| GRD | Guardrails | 4 | 0 | 0 | 5 | 9 |
-| INF | Infrastructure | 3 | 0 | 0 | 7 | 10 |
-| ING | Ingestion | 2 | 0 | 0 | 7 | 9 |
-| LLM | Model providers | 2 | 0 | 0 | 4 | 6 |
+| GRD | Guardrails | 6 | 0 | 0 | 7 | 13 |
+| INF | Infrastructure | 3 | 0 | 0 | 8 | 11 |
+| ING | Ingestion | 3 | 0 | 0 | 8 | 11 |
+| LLM | Model providers | 2 | 1 | 0 | 4 | 7 |
 | MIG | Portability and migration | 3 | 0 | 0 | 2 | 5 |
-| REC | Recommendations | 0 | 0 | 0 | 6 | 6 |
-| SCR | Scoring | 2 | 0 | 0 | 7 | 9 |
-| **All** | | 18 | 0 | 0 | 63 | 81 |
+| REC | Recommendations | 1 | 0 | 0 | 7 | 8 |
+| SCR | Scoring | 2 | 0 | 0 | 9 | 11 |
+| **All** | | 23 | 1 | 0 | 70 | 94 |
 
 ## By phase
+
+### Phase 6: Validity gate (do first) (4/7 done)
+
+- `done` **ING-10** Classifier weighs the document title and headings above body keywords (claude-code)
+- `todo` **LLM-02** Anthropic adapter verified end to end
+- `in_progress` **LLM-07** Provider comparison (Gemini vs Claude) against the answer key (claude-code)
+- `done` **REC-07** Wave planner reads tabular inventory rows only and never prints document text (claude-code)
+- `todo` **SCR-04** Tune signals against three anonymised real document packs
+- `done` **SCR-10** Realistic-pack answer key and validity eval (claude-code)
+- `done` **SCR-11** Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps) (claude-code)
+
+### Phase 7: Client-ready security (do second) (3/11 done)
+
+- `todo` **GRD-04** Review redaction output on a real document pack before enabling egress
+- `todo` **GRD-05** Optional Presidio-based PII detection
+- `todo` **GRD-06** Egress perimeter (VPC Service Controls or equivalent) around the runtime
+- `todo` **GRD-07** Tool assesses itself with security_only profile above grade B
+- `done` **GRD-10** API requests cannot read server-local paths or another tenant's data through source_uri (claude-code)
+- `done` **GRD-11** System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) (claude-code)
+- `todo` **GRD-12** Independent security review before the first client
+- `todo` **GRD-13** Engagement term list (client, brand, site and people names redacted from text and file names)
+- `todo` **INF-04** IAP in front of Cloud Run
+- `todo` **INF-08** Monitoring, alerting and uptime check for the API
+- `done` **INF-11** Dependency-bump safety net in CI (all extras, real-format extraction regression) (claude-code)
 
 ### Phase 0: Foundation (27/27 done)
 
@@ -53,38 +77,32 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `done` **SCR-03** Rule engine with posture score and evidence coverage kept separate
 - `done` **SCR-07** LLM judge hook with confidence-gated override
 
-### Phase 1: MVP for one analyst (12/15 done)
+### Phase 1: MVP for one analyst (12/12 done)
 
 - `done` **DOC-04** Config reference for scoring, profiles, catalog and redaction (claude-code)
 - `done` **DOC-06** Tracker sync to GitHub Issues (optional script) (claude-code)
 - `done` **FND-06** Pin dependency upper bounds and add a monthly dependency refresh story (claude-code)
 - `done` **FND-07** Type checking (mypy) added to make check (claude-code)
 - `done` **FND-08** Default config resolvable from a wheel, a checkout or an Agent Engine bundle (claude-code)
-- `todo` **GRD-04** Review redaction output on a real document pack before enabling egress
 - `done` **INF-02** First green Cloud Build run on the existing trigger (claude-code)
 - `done` **INF-03** Cloud Run deploy with _DEPLOY=true (claude-code)
 - `done` **INF-05** Terraform applied for dev (buckets, SAs, secrets, registry) (claude-code)
 - `done` **INF-10** Publish the container image to GHCR on release tags (claude-code)
 - `done` **ING-07** Optional LLM classifier behind READINESS_USE_LLM_CLASSIFIER (claude-code)
 - `done` **LLM-01** Gemini judge verified end to end on Vertex AI (claude-code (remote session on the analyst Mac))
-- `todo` **LLM-02** Anthropic adapter verified end to end
-- `todo` **SCR-04** Tune signals against three anonymised real document packs
 - `done` **SCR-08** Per-check signal weights and regex signals documented in config README (claude-code)
 
-### Phase 2: Cloud ingestion and multi-tenant (9/15 done)
+### Phase 2: Cloud ingestion and multi-tenant (9/12 done)
 
 - `done` **AGT-02** Deploy the ADK agent to Vertex AI Agent Engine (claude-code)
 - `done` **API-02** Per-tenant tokens and report keys (claude-code)
 - `done` **API-06** Async assessments with job status endpoint (claude-code)
 - `done` **API-07** OpenAPI docs published and versioned (claude-code)
 - `done` **DOC-07** Outside-the-network posture documented, client-facing, and enforced in CI (claude-code)
-- `todo` **GRD-05** Optional Presidio-based PII detection
-- `todo` **GRD-06** Egress perimeter (VPC Service Controls or equivalent) around the runtime
 - `done` **GRD-09** Report redaction review step before sharing outside the tenant (claude-code)
-- `todo` **INF-04** IAP in front of Cloud Run
-- `todo` **INF-08** Monitoring, alerting and uptime check for the API
 - `todo` **ING-04** Google Drive source verified against a live Drive
 - `done` **ING-05** GCS source verified against a live bucket (claude-code)
+- `todo` **ING-11** SharePoint / OneDrive source (read-only, client-granted)
 - `done` **LLM-05** Token and cost accounting per run in the audit log (claude-code)
 - `todo` **MIG-01** Migrate the GCP project from the personal account to an organisation
 - `done` **MIG-05** Data export and deletion procedure per tenant (claude-code)
@@ -104,22 +122,23 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `done` **REC-05** Migration wave planning (quick wins, core, legacy) from inventory documents (claude-code)
 - `done` **SCR-09** Industry profiles (healthcare, finance, public sector) (claude-code)
 
-### Phase 4: Agentic-AI depth and product polish (6/8 done)
+### Phase 4: Agentic-AI depth and product polish (6/10 done)
 
 - `done` **AGT-03** Questionnaire round trip (answer discovery questions, re-score) (claude-code)
 - `todo` **AGT-05** Agent evaluation set in CI (ADK evals)
 - `done` **API-03** Web UI (upload, progress, report view) (claude-code)
 - `done` **API-04** PDF export of the report (claude-code)
+- `todo` **API-08** Run-to-run comparison (what moved the score since the last assessment)
 - `done` **ING-08** OCR for scanned PDFs and images (claude-code)
 - `done` **REC-06** Recommendation de-duplication across checks sharing a product (claude-code)
+- `todo` **REC-08** Requested-document checklist (which expected documents are missing from the pack)
 - `done` **SCR-05** Evaluation set of 20 synthetic document packs with expected scores (claude-code)
 - `todo` **SCR-06** Agentic-AI domain reviewed with two external practitioners
 
-### Phase 5: Hardening and commercial (2/4 done)
+### Phase 5: Hardening and commercial (2/3 done)
 
 - `todo` **API-05** SSO for the UI and API
 - `done` **DOC-05** Support and incident process for customers (claude-code)
-- `todo` **GRD-07** Tool assesses itself with security_only profile above grade B
 - `done` **INF-07** Staging and prod environments in separate projects (claude-code)
 
 ## By epic
@@ -149,6 +168,7 @@ Owner hint: src/readiness/api and src/readiness/cli.py
 | API-05 | SSO for the UI and API | todo | 5 |  |  | API-03 | OIDC login; tokens issued per user; audit carries user id |
 | API-06 | Async assessments with job status endpoint | done | 2 | claude-code | claude/trusting-keller-qe5w65 | API-01 | POST returns 202 and a job id; GET /jobs/{id} reports progress |
 | API-07 | OpenAPI docs published and versioned | done | 2 | claude-code | claude/trusting-keller-qe5w65 | API-01 | /docs reachable behind auth; schema checked in CI |
+| API-08 | Run-to-run comparison (what moved the score since the last assessment) | todo | 4 |  |  | API-01 | GET /assessments/{id}/diff/{other} lists checks whose verdict changed and the documents that changed them |
 
 ### DOC: Docs and governance
 
@@ -188,12 +208,16 @@ Owner hint: src/readiness/guardrails, config/redaction.yaml, docs/security
 | GRD-01 | Redaction with secret masking and stable pseudonyms | done | 0 |  |  |  | secrets masked in every mode; mapping stays local; tests in test_redaction.py |
 | GRD-02 | Egress policy and GuardedLLM wrapper | done | 0 |  |  | GRD-01 | real provider without READINESS_ALLOW_LLM_EGRESS raises; prompts redacted and delimited |
 | GRD-03 | Audit log with hashes and counts only | done | 0 |  |  |  | fields over 200 chars rejected; audit.jsonl written per run |
-| GRD-04 | Review redaction output on a real document pack before enabling egress | todo | 1 |  |  | GRD-01 | readiness redact run on a real pack; gaps fixed in config/redaction.yaml; sign-off ADR written |
-| GRD-05 | Optional Presidio-based PII detection | todo | 2 |  |  | GRD-04 | readiness[pii] extra adds names and addresses to pseudonymisation |
-| GRD-06 | Egress perimeter (VPC Service Controls or equivalent) around the runtime | todo | 2 |  |  | INF-03 | runtime can reach only Vertex, Storage and Secret Manager |
-| GRD-07 | Tool assesses itself with security_only profile above grade B | todo | 5 |  |  | SCR-04 | docs/ and infra/ assessed; report committed under docs/security |
+| GRD-04 | Review redaction output on a real document pack before enabling egress | todo | 7 |  |  | GRD-01 | readiness redact run on a real pack; gaps fixed in config/redaction.yaml; sign-off ADR written |
+| GRD-05 | Optional Presidio-based PII detection | todo | 7 |  |  | GRD-04 | readiness[pii] extra adds names and addresses to pseudonymisation |
+| GRD-06 | Egress perimeter (VPC Service Controls or equivalent) around the runtime | todo | 7 |  |  | INF-03 | runtime can reach only Vertex, Storage and Secret Manager |
+| GRD-07 | Tool assesses itself with security_only profile above grade B | todo | 7 |  |  | SCR-04 | docs/ and infra/ assessed; report committed under docs/security |
 | GRD-08 | Secret scanning in CI and pre-commit (gitleaks) | done | 0 |  |  |  | .gitleaks.toml, pre-commit hook and cloudbuild step |
 | GRD-09 | Report redaction review step before sharing outside the tenant | done | 2 | claude-code | claude/nifty-mendel-lcqzeb | GRD-01 | API flag to render a share-safe report with mask mode and no document names |
+| GRD-10 | API requests cannot read server-local paths or another tenant's data through source_uri | done | 7 | claude-code | claude/festive-mayer-h8sisu | API-02 | POST /assessments and /jobs refuse file sources and the deployment's own buckets unless the operator allows a root; cross-tenant test in test_api.py |
+| GRD-11 | System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) | done | 7 | claude-code | claude/festive-mayer-h8sisu | DOC-07 | os.system, os.popen, importlib.import_module, __import__ and HTTP client imports under src/readiness outside adapters fail make check |
+| GRD-12 | Independent security review before the first client | todo | 7 |  |  | GRD-10, INF-04 | external reviewer tests the hosted API (authn, tenant isolation, upload parsing); findings closed or accepted in an ADR |
+| GRD-13 | Engagement term list (client, brand, site and people names redacted from text and file names) | todo | 7 |  |  | GRD-01 | operator supplies the names for an engagement (file or flag); they are pseudonymised in text, document names and prompts; none of them appears in a prompt on the realistic pack |
 
 ### INF: Infrastructure
 
@@ -204,13 +228,14 @@ Owner hint: infra/, Dockerfile, cloudbuild.yaml, Makefile
 | INF-01 | Dockerfile, cloudbuild.yaml, Terraform for GCP, AWS skeleton, Makefile and compose | done | 0 |  |  |  | cloudbuild quality gate runs without cloud resources; deploy gated by _DEPLOY |
 | INF-02 | First green Cloud Build run on the existing trigger | done | 1 | claude-code | claude/trusting-keller-qe5w65 | INF-01 | build on main passes quality-gate, secret-scan and build-image |
 | INF-03 | Cloud Run deploy with _DEPLOY=true | done | 1 | claude-code | main | INF-02, INF-05 | /healthz answers from the Cloud Run URL with IAM auth |
-| INF-04 | IAP in front of Cloud Run | todo | 2 |  |  | INF-03 | no public ingress; users authenticate with Google identity |
+| INF-04 | IAP in front of Cloud Run | todo | 7 |  |  | INF-03 | no public ingress; users authenticate with Google identity |
 | INF-05 | Terraform applied for dev (buckets, SAs, secrets, registry) | done | 1 | claude-code | main | INF-01 | make tf-apply ENV=dev succeeds; outputs pasted on the trigger |
 | INF-06 | Validate AWS skeleton and add App Runner service | todo | 3 |  |  | INF-01 | infra/terraform/aws applies in a sandbox account; API served from App Runner |
 | INF-07 | Staging and prod environments in separate projects | done | 5 | claude-code | claude/nifty-mendel-lcqzeb | INF-05 | envs/staging.tfvars and prod.tfvars; promotion documented in RELEASE_PLAN |
-| INF-08 | Monitoring, alerting and uptime check for the API | todo | 2 |  |  | INF-03 | alert on 5xx rate and latency; uptime check on /healthz |
+| INF-08 | Monitoring, alerting and uptime check for the API | todo | 7 |  |  | INF-03 | alert on 5xx rate and latency; uptime check on /healthz |
 | INF-09 | GitHub Actions mirror of the quality gate | done | 0 |  |  | INF-01 | .github/workflows/ci.yml runs lint, tests, policy checks |
 | INF-10 | Publish the container image to GHCR on release tags | done | 1 | claude-code | claude/trusting-keller-qe5w65 | INF-09 | ghcr.io/<owner>/readiness:<tag> pullable after pushing a v* tag |
+| INF-11 | Dependency-bump safety net in CI (all extras, real-format extraction regression) | done | 7 | claude-code | claude/festive-mayer-h8sisu | INF-09 | a CI job installs every extra, type-checks the adapters against the real SDKs and extracts real PDF, DOCX, XLSX and PPTX files with pinned results; required for Dependabot auto-merge |
 
 ### ING: Ingestion
 
@@ -227,6 +252,8 @@ Owner hint: sources and extraction; touches src/readiness/adapters/sources and s
 | ING-07 | Optional LLM classifier behind READINESS_USE_LLM_CLASSIFIER | done | 1 | claude-code | claude/trusting-keller-qe5w65 | LLM-01 | classification confidence improves on the evaluation set; falls back to keywords |
 | ING-08 | OCR for scanned PDFs and images | done | 4 | claude-code | claude/nifty-mendel-lcqzeb | ING-02 | scanned PDF in fixtures yields text; optional dependency |
 | ING-09 | PPTX and legacy DOC/XLS extraction | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | ING-02 | slides and legacy Office files produce text |
+| ING-10 | Classifier weighs the document title and headings above body keywords | done | 6 | claude-code | claude/festive-mayer-h8sisu | ING-03 | firewall rule set classed network, DR plan backup_dr, utilisation export inventory on the realistic pack; pinned in the eval |
+| ING-11 | SharePoint / OneDrive source (read-only, client-granted) | todo | 2 |  |  | ING-01 | sharepoint://site/library assessed with a read-only app grant; scheme added to the allow-list and the ADR |
 
 ### LLM: Model providers
 
@@ -235,11 +262,12 @@ Owner hint: src/readiness/adapters/llm and guardrails/policy.py
 | Id | Title | Status | Phase | Owner | Branch | Depends on | Acceptance |
 |---|---|---|---:|---|---|---|---|
 | LLM-01 | Gemini judge verified end to end on Vertex AI | done | 1 | claude-code (remote session on the analyst Mac) | claude/trusting-keller-qe5w65 | GRD-04, INF-03 | READINESS_LLM_PROVIDER=gemini with egress allowed produces llm-judged checks; audit shows llm.ok |
-| LLM-02 | Anthropic adapter verified end to end | todo | 1 |  |  | GRD-04 | messages.parse structured output validated against JudgeBatch; refusal handled |
+| LLM-02 | Anthropic adapter verified end to end | todo | 6 |  |  | GRD-04 | messages.parse structured output validated against JudgeBatch; refusal handled |
 | LLM-03 | Amazon Bedrock adapter | todo | 3 |  |  | LLM-02 | READINESS_LLM_PROVIDER=bedrock works from an AWS runtime role |
 | LLM-04 | Mock provider with canned responses for tests | done | 0 |  |  |  | MockLLM returns conservative defaults or canned schema instances |
 | LLM-05 | Token and cost accounting per run in the audit log | done | 2 | claude-code | claude/trusting-keller-qe5w65 | LLM-01 | llm.ok events carry input/output token counts; report shows model cost |
 | LLM-06 | Prompt caching and batching for large document sets | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | LLM-01 | judge cost per run halves on a 100-document pack |
+| LLM-07 | Provider comparison (Gemini vs Claude) against the answer key | in_progress | 6 | claude-code | claude/festive-mayer-h8sisu | SCR-10, LLM-02 | same pack, same prompts: agreement with the SCR-10 key, cost and latency per provider; default chosen in an ADR |
 
 ### MIG: Portability and migration
 
@@ -265,6 +293,8 @@ Owner hint: config/recommendations and src/readiness/recommend
 | REC-04 | Rough cost bands per option | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | REC-03 | low/medium/high monthly cost band shown in the report |
 | REC-05 | Migration wave planning (quick wins, core, legacy) from inventory documents | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | ING-07 | gcp_migration report has a wave table derived from classified inventory |
 | REC-06 | Recommendation de-duplication across checks sharing a product | done | 4 | claude-code | claude/nifty-mendel-lcqzeb | REC-01 | one action per product family with the checks it closes listed |
+| REC-07 | Wave planner reads tabular inventory rows only and never prints document text | done | 6 | claude-code | claude/festive-mayer-h8sisu | REC-05 | prose lines are not systems; system count on the realistic pack is within 10% of the CMDB export; a share-safe report contains no row text |
+| REC-08 | Requested-document checklist (which expected documents are missing from the pack) | todo | 4 |  |  | ING-10 | report lists the document types each profile expects and marks the ones not found |
 
 ### SCR: Scoring
 
@@ -275,9 +305,11 @@ Owner hint: config/scoring, config/profiles, src/readiness/scoring
 | SCR-01 | Three scoring domains (network_security, cloud_readiness, agentic_ai_readiness) | done | 0 |  |  |  | 59 checks, each mapped to CCM v4.1 controls, all with signals |
 | SCR-02 | Profiles with domain weights, thresholds and provider preference | done | 0 |  |  | SCR-01 | default, gcp_migration, security_only load and validate |
 | SCR-03 | Rule engine with posture score and evidence coverage kept separate | done | 0 |  |  | SCR-01 | met/partial/not_met/unknown; negative signals override; composite across domains |
-| SCR-04 | Tune signals against three anonymised real document packs | todo | 1 |  |  | SCR-03 | false positives and misses recorded; signals adjusted; packs never committed |
+| SCR-04 | Tune signals against three anonymised real document packs | todo | 6 |  |  | SCR-03 | false positives and misses recorded; signals adjusted; packs never committed |
 | SCR-05 | Evaluation set of 20 synthetic document packs with expected scores | done | 4 | claude-code | claude/nifty-mendel-lcqzeb | SCR-03 | tests/evals runs rules and judge; score drift fails CI beyond a tolerance |
 | SCR-06 | Agentic-AI domain reviewed with two external practitioners | todo | 4 |  |  | SCR-01 | review notes recorded in an ADR; checks updated |
 | SCR-07 | LLM judge hook with confidence-gated override | done | 0 |  |  | SCR-03 | llm_refine overrides only above llm_override_min_confidence; tested with mock |
 | SCR-08 | Per-check signal weights and regex signals documented in config README | done | 1 | claude-code | claude/trusting-keller-qe5w65 | SCR-03 | config/README.md explains every field with an example |
 | SCR-09 | Industry profiles (healthcare, finance, public sector) | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | SCR-02 | three new profiles with domain weights and compliance emphasis |
+| SCR-10 | Realistic-pack answer key and validity eval | done | 6 | claude-code | claude/festive-mayer-h8sisu | SCR-03 | expected verdict per check for a realistic 45-document pack, written independently of the tool; agreement with the key reported per run and a floor enforced in CI |
+| SCR-11 | Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps) | done | 6 | claude-code | claude/festive-mayer-h8sisu | SCR-10 | a product name in a licence sheet no longer passes a check; a weakness the documents state lowers the verdict and is listed in the report; agreement with the SCR-10 key improves |

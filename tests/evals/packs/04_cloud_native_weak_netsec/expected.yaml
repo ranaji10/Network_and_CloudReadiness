@@ -15,15 +15,15 @@ checks:
   CR-SEC-02: met
   CR-SEC-03: met
 rules:
-  overall_score: 47.5
-  overall_coverage: 63.6
+  overall_score: 40.9
+  overall_coverage: 58.3
   domains:
     network_security:
       score: 23.7
       coverage: 56.7
     cloud_readiness:
-      score: 85.9
-      coverage: 90.0
+      score: 70.6
+      coverage: 75.0
     agentic_ai_readiness:
-      score: 31.8
+      score: 26.8
       coverage: 37.5

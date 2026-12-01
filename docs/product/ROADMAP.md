@@ -3,14 +3,72 @@
 Phases are sequential in intent but stories inside a phase run in parallel. The tracker
 (`docs/planning/TRACKER.md`) is the live state; this file explains the why and the exit criteria.
 
-| Phase | Name | Goal | Status |
-|---|---|---|---|
-| 0 | Foundation | Engine, surfaces, infrastructure as code and guardrails exist and pass offline tests | done (v0.2.0) |
-| 1 | MVP for one analyst | A single analyst assesses a local folder, optionally with a Gemini judge, and the GCP build is green | next |
-| 2 | Cloud ingestion and multi-tenant | Drive and GCS sources work, API is protected, Cloud Run behind IAP, agent hosted on Agent Engine | |
-| 3 | Recommendations depth and AWS | Bedrock adapter, AWS skeleton validated, catalog expanded, rough cost estimates | |
-| 4 | Agentic-AI depth and product polish | Web UI, PDF export, evaluation set for the judge, questionnaire round trip | |
-| 5 | Hardening and commercial | SOC2-style controls, SSO, billing, support process | |
+## Where we are (review of 2026-12-01)
+
+The features of Phases 0 to 5 are largely built (63 of 81 stories), but the two stories that prove the
+core works on real material, SCR-04 and GRD-04, were never closed. The first run on a realistic
+45-document pack (a fictional company, written to look like a client's submission) showed why that
+matters: 57 of 59 checks passed on keyword mentions alone, weaknesses the documents state themselves
+were ignored, and the migration-wave table counted prose lines as systems. A security review on the
+same day found a cross-tenant read through `source_uri` and document text in a share-safe report.
+
+So the order of work changes. **Two gates come before any other open story.** Nothing else is started
+until Gate A is passed, and no client document is assessed on a hosted deployment until Gate B is.
+
+| Order | Phase | Name | Goal | Status |
+|---|---|---|---|---|
+| 1 | 6 | **Gate A: validity** | The score on a realistic pack agrees with an independent answer key | in progress |
+| 2 | 7 | **Gate B: client-ready security** | A client security team can accept the hosted tool as it stands | in progress |
+| 3 | 1 | MVP for one analyst | A single analyst assesses a real folder end to end | its 12 remaining stories are done; SCR-04, GRD-04 and LLM-02 moved to the gates |
+| 4 | 2 | Cloud ingestion and multi-tenant | Drive, GCS and SharePoint sources; more than one tenant | open: ING-04, ING-11, MIG-01 |
+| 5 | 4 | Agentic-AI depth and product polish | Missing-document checklist, run-to-run comparison, agent evals | open: REC-08, API-08, AGT-05, SCR-06 (deferred) |
+| 6 | 5 | Hardening and commercial | SSO, billing, support | API-05 deferred until a client asks |
+| later | 3 | Recommendations depth and AWS | Bedrock, App Runner, S3, provider switch drill | **deferred**: AWS waits for a client that needs it |
+| done | 0 | Foundation | Engine, surfaces, infrastructure as code and guardrails | done (v0.2.0) |
+
+## Gate A (phase 6): validity
+
+Goal: a consultant can defend every verdict in the report against the documents it came from.
+
+| Story | Why |
+|---|---|
+| SCR-10 answer key for a realistic pack, agreement measured in CI | without a key, "better scoring" is an opinion |
+| SCR-11 evidence quality: home document classes, incidental mentions, stated gaps | a VPN product in a licence sheet is not evidence of secure remote access; an overdue review is a finding |
+| ING-10 classifier weighs titles above body keywords | a firewall rule set was classed "identity"; SCR-11 depends on the class being right |
+| REC-07 wave planner reads tabular rows only | 1,930 "systems" for a 202-server estate; row text leaked into the report |
+| LLM-07 provider comparison against the key, LLM-02 Claude verified | the rule engine has a ceiling; the judge is what reads meaning, so pick it on evidence |
+| SCR-04 tune on real anonymised packs | rehearsed on the fictional pack first, real packs once the rehearsal is accepted |
+
+Exit criteria: agreement with the answer key is published per release and cannot fall in CI; no check
+passes on a mention outside its home document classes; every weakness the key lists for a check is either
+reflected in the verdict or shown in the report; a default model provider is chosen in an ADR.
+
+## Gate B (phase 7): client-ready security
+
+Goal: the hosted tool can be handed to a client's security team for review.
+
+| Story | Why |
+|---|---|
+| GRD-10 `source_uri` cannot reach server paths or another tenant's data | found on 2026-12-01: any token holder could read another tenant's stored reports and answers |
+| REC-07 (above) share-safe report carries no document text | found on 2026-12-01 |
+| GRD-11 system-access check parses the code | the import-line check missed `os.system`, dynamic imports and HTTP clients |
+| INF-11 dependency-bump safety net | a dependency update must not change what the tool reads from a document |
+| GRD-04, GRD-05, GRD-13 redaction reviewed; names of people, organisations, sites and hosts covered | regex rules do not catch names: the rehearsal on the fictional pack left the company name in 642 places. Required before any real model sees client text |
+| INF-04 IAP, GRD-06 egress perimeter, INF-08 monitoring | no public endpoint, no unexpected egress, and somebody is told when it breaks |
+| GRD-12 independent security review, GRD-07 self-assessment | outside eyes before the first client |
+
+Exit criteria: the cross-tenant and share-safe tests are in CI; a real model is enabled only after GRD-04
+is signed off in an ADR; the independent review has no open high finding.
+
+## Added to the backlog by the review
+
+| Story | Why |
+|---|---|
+| ING-11 SharePoint / OneDrive source | where most small and mid-sized businesses keep these documents |
+| REC-08 requested-document checklist | tells the client which expected documents are missing, before scoring |
+| API-08 run-to-run comparison | the vision promises "the score moves for the right reasons" |
+
+The sections below describe the original phases; their stories keep their phase number in the tracker.
 
 ## Phase 0: Foundation (done)
 
@@ -32,7 +90,7 @@ Epics: ING, SCR, LLM, INF, GRD.
 
 | Story | Why |
 |---|---|
-| INF-02 first green Cloud Build run on the existing trigger | the build is red today |
+| INF-02 first green Cloud Build run on the existing trigger | done |
 | INF-03 Cloud Run deploy with `_DEPLOY=true` | prove the deploy path |
 | LLM-01 Gemini judge verified end to end on Vertex | first real model call under the guardrails |
 | SCR-04 tune signals against three real (anonymised) document packs | the rule engine was written against synthetic docs |

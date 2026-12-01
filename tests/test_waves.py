@@ -1,4 +1,4 @@
-"""REC-05: migration wave planning from inventory documents."""
+"""REC-05 and REC-07: migration wave planning from tables of systems in inventory documents."""
 
 import json
 import re
@@ -78,34 +78,44 @@ def test_profile_switch_defaults_off_and_on_for_gcp_migration():
 # --- row splitting ------------------------------------------------------------------------------------------
 
 
-def test_split_rows_skips_headers_markers_and_separators():
+def test_split_rows_reads_only_tables_with_a_system_column():
     text = "\n".join(
         [
+            "Server inventory, exported monthly, covers every site",  # prose with commas: not a table
             "## sheet: servers",
-            "hostname,role,os",  # header by first cell
+            "hostname,role,os",  # CSV header
             "<host-01>,web,Ubuntu 22.04",
-            "",
-            "| name | role |",  # markdown header by first cell
-            "|---|---|",
-            "| <host-02> | database |",
-            "--- --- ---",
-            "12345",  # no letters
-            "<host-03>,erp,RHEL 8",
+            "",  # a blank line ends the table
+            "<host-09>,web,Ubuntu 22.04",  # no header above it any more
+            "| CI ID | Hostname | Role |",  # the system column need not be the first one
+            "|---|---|---|",
+            "| CI-1 | <host-02> | database |",
+            "| CI-2 | <host-03> | erp |",
+            "Notes: the list above is reconciled monthly.",  # prose ends the table
+            "| Product | Metric | Quantity |",  # a licence table: no system column
+            "| Fortinet | Device | 12 |",
         ]
     )
     rows = split_rows(text, ["hostname", "name"])
     assert [label for label, _ in rows] == ["<host-01>", "<host-02>", "<host-03>"]
 
 
-def test_split_rows_first_row_without_digits_is_a_header_and_free_text_uses_first_token():
-    rows = split_rows("System;Role\nmainframe-a;batch COBOL\nWarehouse scanner fleet 12 units", ["hostname"])
-    assert rows[0][0] == "mainframe-a"
-    assert rows[1][0] == "Warehouse"  # single-cell line: first token
+def test_split_rows_ignores_prose_and_headerless_lines():
+    assert split_rows("Warehouse scanner fleet 12 units\nmainframe-a;batch COBOL", ["hostname"]) == []
+    rows = split_rows("System;Role\nmainframe-a;batch COBOL\nWarehouse scanner fleet 12 units", ["system"])
+    assert [label for label, _ in rows] == ["mainframe-a"]
+
+
+def test_table_hints_keep_licence_metrics_out():
+    licence = "Product | Device | Unit price\nEDR | Endpoint | 12\n"
+    assert split_rows(licence, ["device"], ["os", "ram"]) == []
+    servers = "Device | OS version | RAM (GB)\nfw-01 | FortiOS 7.4 | 8\n"
+    assert [label for label, _ in split_rows(servers, ["device"], ["os", "ram"])] == ["fw-01"]
 
 
 def test_label_is_capped():
     label = "x" * 200
-    rows = split_rows(f"{label},web,1", [])
+    rows = split_rows(f"hostname,role\n{label},web", ["hostname"])
     assert len(rows[0][0]) == 60
 
 
@@ -154,6 +164,38 @@ def test_only_inventory_documents_are_read_and_duplicates_collapse():
     plan = plan_waves([other, inv], _small_config())
     assert plan.inventory_documents == ["a.csv"] and plan.total_systems == 1
     assert _wave(plan, "quick_wins").systems[0].system == "<host-01>"
+
+
+def test_application_tables_are_a_fallback_and_never_mixed_with_hosts():
+    apps = _doc("Application | Criticality\nPayroll | tier 1\nIntranet | web\n", name="apps.md")
+    hosts = _doc("hostname,role\n<host-01>,web\n", name="hosts.csv")
+    cfg = _small_config(system_columns=["hostname"], application_columns=["application"])
+    cfg = WaveConfig.model_validate({k: v for k, v in cfg.model_dump().items()})
+    only_apps = plan_waves([apps], cfg)
+    assert only_apps.total_systems == 2 and only_apps.inventory_documents == ["apps.md"]
+    both = plan_waves([apps, hosts], cfg)
+    assert both.total_systems == 1 and both.inventory_documents == ["hosts.csv"]
+
+
+def test_secondary_inventory_class_counts_and_prose_inventory_yields_nothing():
+    ref = DocumentRef(id="x", name="hld.md", uri="file:///hld.md", source="local")
+    hld = ExtractedDocument(
+        ref=ref,
+        text="We run 40 servers, mostly legacy.\n\n| Hostname | OS |\n|---|---|\n| <host-01> | RHEL 6 |\n",
+        classification=DocClass.ARCHITECTURE,
+        classes=[DocClass.ARCHITECTURE, DocClass.INVENTORY],
+    )
+    plan = plan_waves([hld], _small_config())
+    assert plan.total_systems == 1 and _wave(plan, "core").systems[0].system == "<host-01>"
+    prose = _doc("The estate has web servers, a database and a COBOL batch system on Windows Server 2008.")
+    empty = plan_waves([prose], _small_config())
+    assert empty.total_systems == 0 and empty.inventory_documents == []
+
+
+def test_opaque_labels_carry_no_cell_text():
+    doc = _doc("hostname,role\nkdc1p-ebsdb01,database\nOracle licence note,web\n")
+    plan = plan_waves([doc], _small_config(), opaque_labels=True)
+    assert sorted(s.system for w in plan.waves for s in w.systems) == ["system-001", "system-002"]
 
 
 def test_no_inventory_document_gives_empty_plan():
@@ -234,6 +276,8 @@ def test_share_safe_wave_table_uses_document_labels(settings, fixtures_dir):
     assert plan is not None and plan.inventory_documents and all(d.startswith("doc-") for d in plan.inventory_documents)
     assert "server_inventory" not in md and "acme.internal" not in md
     assert all(x.source_doc.startswith("doc-") for w in plan.waves for x in w.systems)
+    # REC-07: a report that leaves the tenant carries no cell text, not even a pseudonym
+    assert all(re.fullmatch(r"system-\d{3}", x.system) for w in plan.waves for x in w.systems), plan
 
 
 def test_pdf_has_migration_waves_section(settings, fixtures_dir):

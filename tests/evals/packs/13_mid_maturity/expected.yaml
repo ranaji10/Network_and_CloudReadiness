@@ -11,14 +11,14 @@ checks:
   CR-COS-02: partial
   AI-GOV-01: partial
 rules:
-  overall_score: 45.6
+  overall_score: 44.8
   overall_coverage: 59.9
   domains:
     network_security:
       score: 43.9
       coverage: 67.9
     cloud_readiness:
-      score: 49.4
+      score: 46.9
       coverage: 56.0
     agentic_ai_readiness:
       score: 43.1

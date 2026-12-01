@@ -32,7 +32,7 @@ stories:
   - id: INF-04
     title: IAP in front of Cloud Run
     status: todo
-    phase: 2
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [INF-03]
@@ -55,7 +55,7 @@ stories:
     branch: ""
     depends_on: [INF-01]
     acceptance: "infra/terraform/aws applies in a sandbox account; API served from App Runner"
-    notes: ""
+    notes: "deferred 2026-12-01 by the product owner: AWS waits until a client asks for it"
   - id: INF-07
     title: Staging and prod environments in separate projects
     status: done
@@ -68,7 +68,7 @@ stories:
   - id: INF-08
     title: Monitoring, alerting and uptime check for the API
     status: todo
-    phase: 2
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [INF-03]
@@ -92,3 +92,12 @@ stories:
     depends_on: [INF-09]
     acceptance: "ghcr.io/<owner>/readiness:<tag> pullable after pushing a v* tag"
     notes: "second distribution channel next to Artifact Registry; account-neutral via github.repository"
+  - id: INF-11
+    title: Dependency-bump safety net in CI (all extras, real-format extraction regression)
+    status: done
+    phase: 7
+    owner: claude-code
+    branch: claude/festive-mayer-h8sisu
+    depends_on: [INF-09]
+    acceptance: "a CI job installs every extra, type-checks the adapters against the real SDKs and extracts real PDF, DOCX, XLSX and PPTX files with pinned results; required for Dependabot auto-merge"
+    notes: "GitHub Actions job extras (every extra installed, mypy against the real SDKs, whole suite with READINESS_REQUIRE_EXTRAS=1 so nothing skips), tests/test_extraction_regression.py with pinned results for eight real-format fixtures, docker smoke test uploads seven formats; make check-extras locally. Three latent type errors in adapters fixed. TO DO by the repo owner: add extras to the required status checks of the main ruleset (BRANCHING.md). Cloud Build is unchanged (core gate only). pypdf 7.2.0 (PR 35) verified: suite green, 13 of 14 realistic PDFs byte-identical text, one differs by one character"

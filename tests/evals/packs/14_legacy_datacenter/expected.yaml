@@ -14,14 +14,14 @@ checks:
   CR-CMP-03: unknown
   AI-INT-03: unknown
 rules:
-  overall_score: 22.2
+  overall_score: 19.4
   overall_coverage: 31.9
   domains:
     network_security:
-      score: 25.9
+      score: 22.9
       coverage: 51.7
     cloud_readiness:
-      score: 33.9
+      score: 29.4
       coverage: 32.0
     agentic_ai_readiness:
       score: 0.0

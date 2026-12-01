@@ -1,19 +1,22 @@
-# Migration wave planning (REC-05): how rows of an *inventory* document are sorted into migration waves.
-# This recreates the V1 "GCP Roadmap Generator" behaviour (three waves) as configuration. It is only used by
-# profiles that set `migration_waves: true` (config/profiles/gcp_migration.yaml).
+# Migration wave planning (REC-05, REC-07): how the systems listed in *inventory* documents are sorted into
+# migration waves. This recreates the V1 "GCP Roadmap Generator" behaviour (three waves) as configuration. It is
+# only used by profiles that set `migration_waves: true` (config/profiles/gcp_migration.yaml).
 #
 # How it works (src/readiness/recommend/waves.py):
-#   * only documents the classifier put in the `inventory` class are read, after redaction, so hostnames
-#     already appear as pseudonyms (<host-01>) and never as real names;
-#   * every non-empty line is one row (CSV/XLSX rows are one line each after extraction); cells are split on
-#     commas, pipes, tabs and semicolons; the first cell (or the first word of a free-text line) is the system
-#     label shown in the report;
-#   * a line is skipped as a header when its first cell is one of `header_cells`, or when it is the first row of
-#     the document and contains no digit;
+#   * only documents the classifier put in the `inventory` class (primary or secondary) are read, after
+#     redaction, so fully qualified host names already appear as pseudonyms (<host-01>);
+#   * only **tables of systems** are read: a header row with a cell listed in `system_columns` and one listed in
+#     `table_hints`, then one system per data row, labelled by the cell in that column. Prose, summaries and tables without such a column
+#     (licence lists, document-control blocks) are ignored. Cells are split on pipes and tabs (XLSX, DOCX and
+#     Markdown tables) or on commas and semicolons (CSV);
+#   * when no table in the pack has a system column, tables with an `application_columns` header are used
+#     instead (an application portfolio). The two kinds are never mixed, and a system that appears in several
+#     documents or sheets is counted once;
 #   * waves are tested from the highest `order` down and the first wave with a matching signal wins, so a legacy
 #     signal beats a core signal, which beats a quick-win signal; the matching signal is the row's "reason";
 #   * rows that match nothing go to `default_wave`;
-#   * each wave lists at most `max_rows_per_wave` systems in the report; `count` is always the full number.
+#   * each wave lists at most `max_rows_per_wave` systems in the report; `count` is always the full number;
+#   * a share-safe report (GRD-09) shows `system-NNN` instead of the label, so no cell text leaves the tenant.
 #
 # Signals follow the scoring convention (config/README.md, "Writing signals"): an entry containing any of
 # `\ [ ] ( ) . * + ? |` is a regular expression, anything else is matched as a whole case-insensitive word or
@@ -21,30 +24,62 @@
 version: "1"
 default_wave: core          # an unclassified workload needs an assessment before it is called a quick win
 max_rows_per_wave: 25
-header_cells:               # lower-case; a row whose first cell is one of these is a header and is skipped
+system_columns:             # lower-case header cells that name a host; the table is read only if it has one
   - hostname
-  - host
   - host name
-  - server
+  - host
   - server name
   - servername
-  - name
-  - system
-  - system name
-  - asset
+  - server
+  - vm name
+  - vm
+  - instance
+  - instance name
+  - device name
+  - device
+  - ci name
   - asset name
   - asset tag
+  - asset
+  - node
+application_columns:        # fallback when no table has a host column: an application portfolio
   - application
+  - application name
   - app
+  - app name
   - workload
   - service
-  - device
-  - ci
-  - ci name
-  - id
-  - item
-  - "no"
-  - "#"
+  - system
+  - system name
+  - name
+table_hints:                # the header must also have one of these (or a cell starting with one): a table of
+  - os                      # systems has sizing, OS or placement columns; a licence or price table does not
+  - os version
+  - os family
+  - operating system
+  - vcpu
+  - cpu
+  - cores
+  - ram
+  - memory
+  - disk
+  - ip
+  - ip address
+  - environment
+  - env
+  - role
+  - site
+  - location
+  - cluster
+  - hypervisor
+  - model
+  - serial
+  - criticality
+  - tier
+  - owner
+  - database
+  - hosting model
+  - business owner
 waves:
   - id: quick_wins
     name: "Wave 1 - Quick wins"

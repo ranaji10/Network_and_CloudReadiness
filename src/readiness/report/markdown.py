@@ -12,6 +12,21 @@ COST_BAND_LEGEND = (
     "see config/recommendations/catalog.yaml"
 )
 
+# Printed under "How the score is calculated" in the Markdown and PDF reports (one text, so they cannot drift).
+SCORING_METHOD = (
+    "Each area is made of weighted pillars; each pillar is a set of checks with points. Evidence counts only "
+    "when it comes from a document that describes the control (a network design for a firewall check); the same "
+    "words elsewhere, such as a product name in a licence sheet, are a mention and leave the check at "
+    "NO EVIDENCE. A check is PASS when two or more independent signals (or one strong signal, or a document "
+    "dedicated to the control) are found, and PARTIAL on a single weak signal, or when the control is described "
+    "but the documents themselves state a weakness next to it (listed in section 3a) or an explicit exception. "
+    "It is FAIL when the documents state the control is absent and nothing shows it in place. Checks that ask "
+    "whether a register or inventory exists are not lowered by the weaknesses that register lists. Posture = "
+    "earned points / available points, weighted. Coverage = share of checks with any evidence, weighted. Checks "
+    "map to CSA Cloud Controls Matrix v4.1 controls where applicable. A rule engine reads words, not meaning: "
+    "treat every verdict as a first draft for the analyst (or the model judge, when enabled) to confirm."
+)
+
 _ICON = {
     CheckStatus.MET: "PASS",
     CheckStatus.PARTIAL: "PARTIAL",
@@ -31,19 +46,22 @@ def _render_waves(report: AssessmentReport, lines: list[str], section: int) -> i
     assert plan is not None
     if not plan.inventory_documents:
         lines.append(
-            "\n_Migration waves: no document was classified as `inventory`, so no wave plan was produced. "
-            "Supply a server, VM or application inventory (CSV, XLSX or a table) to get one._"
+            "\n_Migration waves: no table of systems was found in an `inventory` document, so no wave plan was "
+            "produced. Supply a server, VM or application inventory as a table (CSV, XLSX or a document table) "
+            "with a host or application column to get one._"
         )
         return 0
     lines.append(f"\n## {section}. Migration waves\n")
     lines.append(
         f"{plan.total_systems} system(s) read from {len(plan.inventory_documents)} inventory document(s): "
         + ", ".join(f"`{n}`" for n in plan.inventory_documents)
-        + ". **How to read this:** each row of the inventory is placed in the first wave, from legacy down to "
-        "quick wins, whose configured signal matches it; the signal is the *reason*. Rows matching nothing go to "
-        f"the `{plan.default_wave}` wave. System labels are taken from the redacted documents, so hosts appear as "
-        f"pseudonyms. At most {plan.max_rows_per_wave} rows are listed per wave; the count is always complete. "
-        "Treat the plan as a starting point for dependency mapping, not as a schedule."
+        + ". **How to read this:** only tables with a host (or, failing that, an application) column are read; "
+        "each row is one system, counted once however many documents list it, and is placed in the first wave, "
+        "from legacy down to quick wins, whose configured signal matches the row; the signal is the *reason*. Rows "
+        f"matching nothing go to the `{plan.default_wave}` wave. System labels come from the redacted documents "
+        "(fully qualified host names appear as pseudonyms; a share-safe report shows `system-NNN` only). At most "
+        f"{plan.max_rows_per_wave} rows are listed per wave; the count is always complete. Treat the plan as a "
+        "starting point for dependency mapping, not as a schedule."
     )
     for w in plan.waves:
         lines.append(f"\n### {w.name} ({w.count})\n")
@@ -61,6 +79,43 @@ def _render_waves(report: AssessmentReport, lines: list[str], section: int) -> i
             hidden = w.count - len(w.systems)
             lines.append(f"\n_… and {hidden} more row(s) not listed (cap of {plan.max_rows_per_wave})._")
     return 1
+
+
+def stated_weaknesses(report: AssessmentReport) -> list[tuple[str, str, str, str, str]]:
+    """(check id, check title, document, how it is stated, snippet) for every weakness the documents state next
+    to a control (SCR-11). "How it is stated" is the configured phrase or negative signal, never document text;
+    the snippet is empty unless the run included evidence snippets."""
+    rows: list[tuple[str, str, str, str, str]] = []
+    for d in report.domains:
+        for p in d.pillars:
+            for c in p.checks:
+                for e in c.evidence:
+                    if e.kind == "gap":
+                        rows.append((c.check_id, c.title, e.doc_name, f"{e.gap} (near: {e.signal})", e.snippet))
+                    elif e.kind == "negative":
+                        rows.append((c.check_id, c.title, e.doc_name, e.signal.removeprefix("NEGATIVE:"), e.snippet))
+    return rows
+
+
+def stated_weakness_lines(report: AssessmentReport) -> list[str]:
+    rows = stated_weaknesses(report)
+    lines = ["### 3a. Weaknesses the documents state\n"]
+    if not rows:
+        lines.append("_None found next to the controls assessed._\n")
+        return lines
+    lines.append(
+        "Places where a document that describes a control also says something is late, missing, excepted or "
+        "not working. Each one holds its check at PARTIAL (register and inventory checks excepted) until an "
+        "analyst has read it: some are material, some are housekeeping. Up to six are listed per check; the "
+        "phrase shown is the configured wording that matched (config/gap_language.yaml).\n"
+    )
+    lines.append("| Check | Document | Stated as | Text |")
+    lines.append("|---|---|---|---|")
+    for check_id, title, doc, how, snippet in rows:
+        text = f"> {_cell(snippet[:200])}" if snippet else "_(run with snippets to see the text)_"
+        lines.append(f"| {check_id} {_cell(title)} | {_cell(doc)} | {_cell(how)} | {text} |")
+    lines.append("")
+    return lines
 
 
 def render(report: AssessmentReport) -> str:
@@ -91,14 +146,7 @@ def render(report: AssessmentReport) -> str:
             "the posture scores can be used for planning."
         )
     lines.append("\n### How the score is calculated\n")
-    lines.append(
-        "Each area is made of weighted pillars; each pillar is a set of checks with points. A check is **PASS** when "
-        "two or more independent signals (or one strong signal) are found, **PARTIAL** on a single weak signal, "
-        "**FAIL** "
-        "when the documents state the control is absent, and **NO EVIDENCE** otherwise. Posture = earned points / "
-        "available points, weighted. Coverage = share of checks with any evidence, weighted. Checks map to CSA Cloud "
-        "Controls Matrix v4.1 controls where applicable."
-    )
+    lines.append(SCORING_METHOD)
     lines.append("\n## 2. Documents reviewed\n")
     lines.append("| Document | Class | Source |")
     lines.append("|---|---|---|")
@@ -139,6 +187,7 @@ def render(report: AssessmentReport) -> str:
                     f"{', '.join(c.ccm_controls)} | {c.rationale}{ev} |"
                 )
             lines.append("")
+    lines.extend(stated_weakness_lines(report))
     lines.append("## 4. Recommendations\n")
     actions = [r for r in report.recommendations if r.kind == "action"]
     disc = [r for r in report.recommendations if r.kind == "discovery"]

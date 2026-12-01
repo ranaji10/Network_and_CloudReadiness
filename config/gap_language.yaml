@@ -1,0 +1,62 @@
+# How a document says that a control is weak (SCR-11). Used by the rule engine for every check.
+#
+# A check that would PASS on its signals is held at PARTIAL when one of its *home* documents contains one of
+# these phrases within `window_chars` of a signal occurrence (on the same line when the line is a long table
+# row), and the report lists each such statement in section 3a. The phrase recorded as the reason is the entry
+# below, never document text. `stated_gap_min_hits` in a profile's `rules` sets how many are needed (0 = off).
+#
+# Entries follow the signal convention (config/README.md, "Writing signals"): an entry containing any of
+# `\ [ ] ( ) . * + ? |` is a regular expression, anything else is a whole case-insensitive word or phrase.
+# Keep entries specific. A word that is common in healthy documents ("planned", "manual", "exception",
+# "finding") marks every control as weak and makes the rule useless; tune against tests/evals/realistic.
+version: "1"
+window_chars: 160
+max_occurrences_per_signal: 40
+phrases:
+  # not done, or not done everywhere
+  - not yet
+  - not implemented
+  - not in place
+  - not enforced
+  - not enabled
+  - not covered
+  - not included
+  - not deployed
+  - not started
+  - not approved
+  - not decided
+  - undecided
+  - "no (formal|documented|approved|central) "
+  - "without (mfa|sso|encryption|logging|approval|a |an )"
+  - "does not (have|support|cover|use)"
+  - "only (planned|proposed|partly|partially)"
+  - "planned[, ]+not"
+  - partially
+  - "partly (met|successful|implemented|covered)"
+  # late or stale
+  - overdue
+  - "not (been )?(reviewed|tested|rotated|patched|updated)"
+  - never rotated
+  - "(was|were) due"
+  - expired
+  # recorded weaknesses
+  - open finding
+  - "\\b(high|critical|medium)[ ,|]+open\\b"
+  - "non-?conformit(y|ies)"
+  - "opportunit(y|ies) for improvement"
+  - "cannot be (fully )?(patched|upgraded|recovered|restored)"
+  - known weakness
+  - risk accepted
+  - shortfall
+  - insufficient
+  - "(missed|did not meet|not met)"
+  - "not (encrypted|immutable|logged|collected|monitored|recorded)"
+  - unencrypted
+  - plaintext
+  - logging off
+  - "end[- ]of[- ]support"
+  - out of support
+  - "shared (account|login|credential)"
+  - over-?privileged
+  - "v?0\\.\\d+[ -]*draft"
+  - "\\b\\d{1,3} ?% (vs|against|versus) "

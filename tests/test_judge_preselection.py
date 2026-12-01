@@ -14,7 +14,7 @@ import pytest
 from readiness.adapters.llm.mock import MockLLM
 from readiness.config import DEFAULT_CONFIG_DIR, Settings
 from readiness.guardrails.policy import UNTRUSTED_PREAMBLE
-from readiness.models import CheckStatus, DocClass, DocumentRef, ExtractedDocument
+from readiness.models import CheckResult, CheckStatus, DocClass, DocumentRef, ExtractedDocument
 from readiness.pipeline import run_assessment
 from readiness.scoring.engine import (
     JUDGE_SYSTEM,
@@ -322,3 +322,64 @@ def test_max_docs_setting_caps_documents_per_call(tmp_path: Path, max_docs: int)
     make_pack(pack, count=30)
     _, mock = _run(tmp_path, pack, judge_max_docs_per_pillar=max_docs)
     assert mock.calls and all(len(DOC_TAG.findall(prompt)) <= max_docs for _, prompt in mock.calls)
+
+
+# --- LLM-07: what the judge is shown of a long document ---------------------------------------------------------
+
+
+def test_excerpt_keeps_the_head_and_the_passages_around_signals_from_the_whole_document():
+    from readiness.scoring.engine import EXCERPT_GAP, evidence_excerpt
+
+    title = "Remote Access Design v1.4 (SYNTHETIC). Purpose: how staff and vendors connect."
+    gap = "Known gaps: three vendor VPN accounts operate without MFA until the contract ends."
+    text = title + " filler" * 4000 + " The VPN gateway pair runs in HA. " + "filler " * 4000 + gap + " tail" * 2000
+    assert evidence_excerpt("short text", ["vpn"], 2000) == "short text"  # a document that fits is sent whole
+    out = evidence_excerpt(text, ["vpn", "ztna"], 3000)
+    assert len(out) <= 3000 and out.startswith(title[:60])
+    assert "VPN gateway pair" in out and "without MFA until the contract ends" in out  # 60,000 characters in
+    assert EXCERPT_GAP in out and out == evidence_excerpt(text, ["ztna", "vpn"][::-1], 3000)  # deterministic
+    assert evidence_excerpt(text, ["nothing-matches"], 3000) == text[:3000]  # no signal: the old behaviour
+
+
+def test_excerpt_drops_passages_evenly_when_there_are_too_many():
+    from readiness.scoring.engine import evidence_excerpt
+
+    text = "Head. " + "".join(f"section {i:03d} firewall rule {i:03d} " + "x" * 400 + "\n" for i in range(200))
+    out = evidence_excerpt(text, ["firewall"], 4000)
+    assert len(out) <= 4000
+    seen = [int(n) for n in re.findall(r"firewall rule (\d{3})", out)]
+    assert len(seen) >= 5 and seen[0] < 20 and seen[-1] > 150  # from both ends of the document, not just the start
+
+
+def test_register_checks_are_marked_for_the_judge():
+    pillar = PillarDef(
+        id="p",
+        name="p",
+        weight=1,
+        checks=[
+            CheckDef(id="X-1", title="Firewall", signals=["firewall"]),
+            CheckDef(
+                id="X-2",
+                title="Inventory",
+                question="Is there an inventory?",
+                signals=["inventory"],
+                asks_for="artefact",
+            ),
+        ],
+    )
+    results = [
+        CheckResult(
+            check_id=c.id,
+            title=c.title,
+            pillar_id="p",
+            domain_id="d",
+            status=CheckStatus.UNKNOWN,
+            points=0,
+            max_points=5,
+            confidence=0.3,
+        )
+        for c in pillar.checks
+    ]
+    system, _ = judge_prompts(pillar, results, [])
+    assert system.endswith("Checks:\n- X-1: Firewall\n- X-2: [register] Is there an inventory?")
+    assert "CURRENT state" in JUDGE_SYSTEM and "not_met" in JUDGE_SYSTEM and "[register]" in JUDGE_SYSTEM

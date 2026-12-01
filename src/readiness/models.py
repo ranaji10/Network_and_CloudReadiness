@@ -52,6 +52,9 @@ class ExtractedDocument(BaseModel):
     ref: DocumentRef
     text: str
     classification: DocClass = DocClass.IRRELEVANT
+    # Every class the document belongs to, the primary one first (ING-10). Empty means "just `classification`".
+    # A consolidated document is home evidence for several kinds of check; see scoring/engine.py.
+    classes: list[DocClass] = []
     classification_confidence: float = 0.0
     truncated: bool = False
     extraction_error: str | None = None
@@ -61,6 +64,10 @@ class ExtractedDocument(BaseModel):
     @property
     def is_relevant(self) -> bool:
         return self.classification != DocClass.IRRELEVANT and bool(self.text.strip())
+
+    @property
+    def all_classes(self) -> list[DocClass]:
+        return self.classes or [self.classification]
 
 
 class CheckStatus(StrEnum):
@@ -75,6 +82,11 @@ class Evidence(BaseModel):
     doc_name: str
     snippet: str = ""  # empty unless settings.include_evidence_snippets
     signal: str
+    # signal: found in a document that describes this kind of control; mention: found only in a document that
+    # does not (a product name in a licence sheet); gap: a weakness the documents state next to the signal
+    # (`gap` then names the configured phrase, never document text); negative: an explicit "control absent".
+    kind: Literal["signal", "mention", "gap", "negative"] = "signal"
+    gap: str = ""
 
 
 class CheckResult(BaseModel):
@@ -90,6 +102,7 @@ class CheckResult(BaseModel):
     rationale: str = ""
     ccm_controls: list[str] = []
     judged_by: str = "rules"  # rules | llm
+    stated_gaps: int = 0  # weaknesses the documents state next to this control's signals (SCR-11)
 
 
 class PillarScore(BaseModel):

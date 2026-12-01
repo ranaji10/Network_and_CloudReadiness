@@ -37,7 +37,7 @@ stories:
     branch: ""
     depends_on: [INF-06, LLM-03]
     acceptance: "same fixture pack scores identically on all three providers"
-    notes: ""
+    notes: "deferred 2026-12-01 by the product owner: AWS waits until a client asks for it"
   - id: MIG-05
     title: Data export and deletion procedure per tenant
     status: done

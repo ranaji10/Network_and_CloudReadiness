@@ -1,6 +1,8 @@
 # Auto-merge Dependabot PRs that are minor or patch updates once every required check is green.
 # Major updates stay manual. Needs: repo setting "Allow auto-merge" on, and a ruleset on main that
-# requires the quality, secrets and docker checks (see docs/collaboration/BRANCHING.md).
+# requires the quality, extras, secrets and docker checks (see docs/collaboration/BRANCHING.md). `extras` is the
+# one that exercises the bumped libraries on real files (INF-11); without it as a required check a parser
+# update can merge untested.
 name: dependabot-automerge
 
 on: pull_request
