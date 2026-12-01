@@ -85,13 +85,13 @@ stories:
     notes: "share_safe run option (CLI --share-safe, API share_safe, env READINESS_SHARE_SAFE): mask mode, no snippets, doc-<hash> labels, tenant id withheld; label map only in audit.jsonl"
   - id: GRD-10
     title: API requests cannot read server-local paths or another tenant's data through source_uri
-    status: in_progress
+    status: done
     phase: 7
     owner: claude-code
     branch: claude/festive-mayer-h8sisu
     depends_on: [API-02]
     acceptance: "POST /assessments and /jobs refuse file sources and the deployment's own buckets unless the operator allows a root; cross-tenant test in test_api.py"
-    notes: ""
+    notes: "API refuses file sources outside READINESS_API_FILE_ROOTS (empty by default) and the deployment's own buckets; the workspace is never a source on any surface; ids validated; errors carry no server paths. .env.example could not be edited from the agent session: add READINESS_API_FILE_ROOTS=[] there by hand"
   - id: GRD-11
     title: System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters)
     status: in_progress

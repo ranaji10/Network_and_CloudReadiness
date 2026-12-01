@@ -88,6 +88,11 @@ class Settings(BaseSettings):
     max_doc_bytes: int = 25 * 1024 * 1024
     max_text_chars: int = 400_000
     allowed_source_schemes: list[str] = ["file", "gs", "s3", "gdrive"]
+    # Local folders a *request body* of the HTTP API may name as `source_uri` (GRD-10). Empty, the default, means
+    # the API refuses every file source: documents reach a hosted deployment by upload or from a cloud document
+    # store, never from a path on the server. An operator who mounts a document share lists its mount point here
+    # (JSON list in READINESS_API_FILE_ROOTS). The CLI and the MCP server run as the operator and are not affected.
+    api_file_roots: list[Path] = []
     # --- OCR for scanned PDFs and images (ING-08; `ocr` extra + the tesseract-ocr binary) ---
     # Runs in-process with the local Tesseract binary; nothing is sent to an OCR service. When the extra or the
     # binary is missing the scanned pages are reported as an extraction error (a report warning) and the run

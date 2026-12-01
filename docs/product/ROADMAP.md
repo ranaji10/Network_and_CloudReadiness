@@ -19,7 +19,7 @@ until Gate A is passed, and no client document is assessed on a hosted deploymen
 |---|---|---|---|---|
 | 1 | 6 | **Gate A: validity** | The score on a realistic pack agrees with an independent answer key | in progress |
 | 2 | 7 | **Gate B: client-ready security** | A client security team can accept the hosted tool as it stands | in progress |
-| 3 | 1 | MVP for one analyst | A single analyst assesses a real folder end to end | 12 of 13 remaining stories done |
+| 3 | 1 | MVP for one analyst | A single analyst assesses a real folder end to end | its 12 remaining stories are done; SCR-04, GRD-04 and LLM-02 moved to the gates |
 | 4 | 2 | Cloud ingestion and multi-tenant | Drive, GCS and SharePoint sources; more than one tenant | open: ING-04, ING-11, MIG-01 |
 | 5 | 4 | Agentic-AI depth and product polish | Missing-document checklist, run-to-run comparison, agent evals | open: REC-08, API-08, AGT-05, SCR-06 (deferred) |
 | 6 | 5 | Hardening and commercial | SSO, billing, support | API-05 deferred until a client asks |

@@ -3,11 +3,14 @@ typo in configuration fails fast with a readable message rather than silently sk
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
 
 
 class CheckDef(BaseModel):
@@ -107,6 +110,8 @@ class Profile(BaseModel):
 
 
 def load_profile(config_dir: Path, profile_id: str) -> Profile:
+    if not _ID_RE.match(profile_id):  # an id comes from a request body: it names a file, it is never a path
+        raise FileNotFoundError(f"Unknown profile '{profile_id[:64]}'")
     path = config_dir / "profiles" / f"{profile_id}.yaml"
     if not path.exists():
         raise FileNotFoundError(f"Unknown profile '{profile_id}' (expected {path})")
@@ -120,6 +125,8 @@ def list_profiles(config_dir: Path) -> list[Profile]:
 
 
 def load_domain(config_dir: Path, domain_id: str) -> DomainDef:
+    if not _ID_RE.match(domain_id):
+        raise FileNotFoundError(f"Unknown scoring domain '{domain_id[:64]}'")
     path = config_dir / "scoring" / f"{domain_id}.yaml"
     if not path.exists():
         raise FileNotFoundError(f"Unknown scoring domain '{domain_id}' (expected {path})")

@@ -12,7 +12,7 @@ bump the minor version before 1.0 and the major version after; see `docs/plannin
 | `GET /` | Minimal web UI |
 | `GET /healthz` | Liveness, unauthenticated |
 | `GET /profiles` | Scoring profiles available on this deployment |
-| `POST /assessments` | Assess a `source_uri` (`file://`, `gs://`, `s3://`, `gdrive://`) |
+| `POST /assessments` | Assess a `source_uri` (`gs://`, `s3://`, `gdrive://`; `file://` only inside a folder the operator listed in `READINESS_API_FILE_ROOTS`, none by default) |
 | `POST /assessments/upload` | Assess uploaded files |
 | `POST /jobs`, `POST /jobs/upload` | Same, but in the background; returns a job record (202) |
 | `GET /jobs/{id}` | Job status: queued, running, done (with `report_id`) or failed (with `error`) |
@@ -27,6 +27,12 @@ its tenant, and every report, job and workspace folder is stored under `<tenant-
 another's report (a wrong-tenant id returns 404). `READINESS_API_TOKEN` is the single-tenant form and maps to
 `READINESS_TENANT_ID`. Generate tokens with `openssl rand -hex 32` and store the map as a secret
 (`READINESS_TENANT_TOKENS` in Secret Manager; set `tenant_tokens_secret = true` in tfvars to mount it).
+
+Sources a request may name (GRD-10): a token identifies a tenant, not the server. A request body can never point the
+pipeline at a path on the server (403) unless the operator mounted a document share and listed it in
+`READINESS_API_FILE_ROOTS` (JSON list); the deployment's own uploads and reports buckets are refused as `gs://` or
+`s3://` sources; the tool's workspace is never listed or read by any surface. Error responses carry a fixed message
+or the error type, never server paths or the text of an unexpected exception.
 
 Async jobs run inside the API process; on Cloud Run the service is deployed with CPU always allocated so a job
 finishes after the response. A queue-backed worker for very large packs is a later story.

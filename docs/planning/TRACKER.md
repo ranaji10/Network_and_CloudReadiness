@@ -12,14 +12,14 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 | API | API and UI | 2 | 0 | 0 | 6 | 8 |
 | DOC | Docs and governance | 0 | 0 | 0 | 7 | 7 |
 | FND | Foundation | 0 | 0 | 0 | 8 | 8 |
-| GRD | Guardrails | 5 | 2 | 0 | 5 | 12 |
+| GRD | Guardrails | 5 | 1 | 0 | 6 | 12 |
 | INF | Infrastructure | 3 | 1 | 0 | 7 | 11 |
 | ING | Ingestion | 3 | 1 | 0 | 7 | 11 |
 | LLM | Model providers | 2 | 1 | 0 | 4 | 7 |
 | MIG | Portability and migration | 3 | 0 | 0 | 2 | 5 |
 | REC | Recommendations | 1 | 1 | 0 | 6 | 8 |
 | SCR | Scoring | 2 | 2 | 0 | 7 | 11 |
-| **All** | | 22 | 8 | 0 | 63 | 93 |
+| **All** | | 22 | 7 | 0 | 64 | 93 |
 
 ## By phase
 
@@ -33,13 +33,13 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `in_progress` **SCR-10** Realistic-pack answer key and validity eval (claude-code)
 - `in_progress` **SCR-11** Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps) (claude-code)
 
-### Phase 7: Client-ready security (do second) (0/10 done)
+### Phase 7: Client-ready security (do second) (1/10 done)
 
 - `todo` **GRD-04** Review redaction output on a real document pack before enabling egress
 - `todo` **GRD-05** Optional Presidio-based PII detection
 - `todo` **GRD-06** Egress perimeter (VPC Service Controls or equivalent) around the runtime
 - `todo` **GRD-07** Tool assesses itself with security_only profile above grade B
-- `in_progress` **GRD-10** API requests cannot read server-local paths or another tenant's data through source_uri (claude-code)
+- `done` **GRD-10** API requests cannot read server-local paths or another tenant's data through source_uri (claude-code)
 - `in_progress` **GRD-11** System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) (claude-code)
 - `todo` **GRD-12** Independent security review before the first client
 - `todo` **INF-04** IAP in front of Cloud Run
@@ -213,7 +213,7 @@ Owner hint: src/readiness/guardrails, config/redaction.yaml, docs/security
 | GRD-07 | Tool assesses itself with security_only profile above grade B | todo | 7 |  |  | SCR-04 | docs/ and infra/ assessed; report committed under docs/security |
 | GRD-08 | Secret scanning in CI and pre-commit (gitleaks) | done | 0 |  |  |  | .gitleaks.toml, pre-commit hook and cloudbuild step |
 | GRD-09 | Report redaction review step before sharing outside the tenant | done | 2 | claude-code | claude/nifty-mendel-lcqzeb | GRD-01 | API flag to render a share-safe report with mask mode and no document names |
-| GRD-10 | API requests cannot read server-local paths or another tenant's data through source_uri | in_progress | 7 | claude-code | claude/festive-mayer-h8sisu | API-02 | POST /assessments and /jobs refuse file sources and the deployment's own buckets unless the operator allows a root; cross-tenant test in test_api.py |
+| GRD-10 | API requests cannot read server-local paths or another tenant's data through source_uri | done | 7 | claude-code | claude/festive-mayer-h8sisu | API-02 | POST /assessments and /jobs refuse file sources and the deployment's own buckets unless the operator allows a root; cross-tenant test in test_api.py |
 | GRD-11 | System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) | in_progress | 7 | claude-code | claude/festive-mayer-h8sisu | DOC-07 | os.system, os.popen, importlib.import_module, __import__ and HTTP client imports under src/readiness outside adapters fail make check |
 | GRD-12 | Independent security review before the first client | todo | 7 |  |  | GRD-10, INF-04 | external reviewer tests the hosted API (authn, tenant isolation, upload parsing); findings closed or accepted in an ADR |
 

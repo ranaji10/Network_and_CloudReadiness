@@ -28,6 +28,7 @@ tenant is derived from the token it presents and every key it can read or write 
 from __future__ import annotations
 
 import json
+import re
 import secrets
 import tempfile
 import uuid
@@ -197,12 +198,66 @@ def _load_report(store: BlobStore, tenant_id: str, run_id: str) -> dict:
     return json.loads(store.get(key))
 
 
-def _http_error(exc: Exception) -> HTTPException:
+def _error_text(exc: Exception) -> str:
+    """What a caller is told about a failed run. Never the exception text of an unexpected error: it can carry
+    server paths, bucket names or the runtime identity (GRD-10). The error type is enough to ask support."""
+    if isinstance(exc, HTTPException):
+        return str(exc.detail)
     if isinstance(exc, PermissionError):
-        return HTTPException(403, str(exc))
+        return str(exc)  # raised by our own guards with a fixed message
     if isinstance(exc, FileNotFoundError):
-        return HTTPException(404, str(exc))
-    return HTTPException(500, f"{type(exc).__name__}: {exc}"[:300])
+        return "source or profile not found"
+    return f"assessment failed ({type(exc).__name__})"
+
+
+def _http_error(exc: Exception) -> HTTPException:
+    if isinstance(exc, HTTPException):
+        return exc
+    if isinstance(exc, PermissionError):
+        return HTTPException(403, _error_text(exc))
+    if isinstance(exc, FileNotFoundError):
+        return HTTPException(404, _error_text(exc))
+    return HTTPException(500, _error_text(exc))
+
+
+def _check_request_source(source_uri: str, settings: Settings) -> None:
+    """GRD-10: what a request body may name as a source. The caller holds a tenant token, not the server.
+
+    * `file`: only inside a folder the operator listed in `READINESS_API_FILE_ROOTS` (none by default), so a
+      request can never point the pipeline at a server path such as another tenant's workspace. Uploads do not
+      pass through here: their temporary folder is created by the API itself.
+    * `gs` / `s3`: never the deployment's own uploads or reports bucket, where every tenant's data lives.
+    The registry adds the scheme allow-list and refuses the workspace for every surface."""
+    scheme, _, rest = source_uri.partition("://")
+    if not rest:  # bare path
+        scheme, rest = "file", source_uri
+    if scheme == "file":
+        path = Path(rest).expanduser().resolve()
+        roots = [Path(r).expanduser().resolve() for r in settings.api_file_roots]
+        if not any(path == r or r in path.parents for r in roots):
+            raise HTTPException(
+                403,
+                "file sources are not accepted by this API: upload the documents, or use a gs://, s3:// or "
+                "gdrive:// source the client shared",
+            )
+    elif scheme in ("gs", "s3"):
+        bucket = rest.partition("/")[0]
+        own = {
+            settings.gcs_bucket_uploads,
+            settings.gcs_bucket_reports,
+            settings.s3_bucket_uploads,
+            settings.s3_bucket_reports,
+        } - {""}
+        if bucket in own:
+            raise HTTPException(403, "this bucket holds the deployment's own data and cannot be a source")
+
+
+def _tenant_key(tenant_id: str, run_id: str, name: str) -> str:
+    """Storage key of a tenant's run artefact. 404 on anything that is not a plain run id."""
+    try:
+        return f"{tenant_id}/{validate_run_id(run_id)}/{name}"
+    except ValueError as exc:
+        raise HTTPException(404, "unknown assessment") from exc
 
 
 def _save_uploads(files: list[UploadFile], root: Path, settings: Settings) -> None:
@@ -218,6 +273,7 @@ def _save_uploads(files: list[UploadFile], root: Path, settings: Settings) -> No
 def create_from_uri(
     req: AssessRequest, principal: Principal = Depends(auth), settings: Settings = Depends(settings_dep)
 ):
+    _check_request_source(req.source_uri, settings)
     try:
         report = _run(
             req.source_uri,
@@ -305,6 +361,7 @@ def rerun(
                 f"the documents of run {run_id} are no longer available (uploads are deleted after the request); "
                 "upload them again with include_answers=true",
             )
+    _check_request_source(source_uri, settings)
     req = req or RerunRequest()
     try:
         report = _run(
@@ -320,6 +377,9 @@ def rerun(
 # background task of the same process. On Cloud Run this needs CPU allocated after the response
 # (`--no-cpu-throttling`, set by the pipeline and Terraform); a queue-backed worker is tracker API-06 follow-up.
 # ---------------------------------------------------------------------------
+_JOB_ID_RE = re.compile(r"^[0-9a-f]{12}$")
+
+
 def _job_key(tenant_id: str, job_id: str) -> str:
     return f"{tenant_id}/jobs/{job_id}.json"
 
@@ -345,7 +405,7 @@ def _execute_job(
         report = _run(source_uri, job.profile, snippets, settings, share_safe, include_answers)
         job.status, job.report_id = "done", report.id
     except Exception as exc:  # noqa: BLE001 - recorded on the job, never raised out of a background task
-        job.status, job.error = "failed", f"{type(exc).__name__}: {exc}"[:300]
+        job.status, job.error = "failed", _error_text(exc)
     finally:
         if cleanup is not None:
             for child in cleanup.glob("*"):
@@ -373,6 +433,7 @@ def create_job(
     principal: Principal = Depends(auth),
     settings: Settings = Depends(settings_dep),
 ):
+    _check_request_source(req.source_uri, settings)
     s = _tenant_settings(settings, principal)
     job = _new_job(s, req.profile)
     _write_job(make_blob_store(s, "reports"), job)
@@ -404,6 +465,8 @@ def create_job_from_upload(
 @app.get("/jobs/{job_id}")
 def get_job(job_id: str, principal: Principal = Depends(auth), settings: Settings = Depends(settings_dep)):
     store = make_blob_store(_tenant_settings(settings, principal), "reports")
+    if not _JOB_ID_RE.match(job_id):
+        raise HTTPException(404, "unknown job")
     key = _job_key(principal.tenant_id, job_id)
     if not store.exists(key):
         raise HTTPException(404, "unknown job")
@@ -416,7 +479,7 @@ def get_job(job_id: str, principal: Principal = Depends(auth), settings: Setting
 @app.get("/assessments/{run_id}")
 def get_report(run_id: str, principal: Principal = Depends(auth), settings: Settings = Depends(settings_dep)):
     store = make_blob_store(_tenant_settings(settings, principal), "reports")
-    key = f"{principal.tenant_id}/{run_id}/report.json"
+    key = _tenant_key(principal.tenant_id, run_id, "report.json")
     if not store.exists(key):
         raise HTTPException(404, "unknown assessment")
     return json.loads(store.get(key))
@@ -425,7 +488,7 @@ def get_report(run_id: str, principal: Principal = Depends(auth), settings: Sett
 @app.get("/assessments/{run_id}/report.md", response_class=PlainTextResponse)
 def get_report_md(run_id: str, principal: Principal = Depends(auth), settings: Settings = Depends(settings_dep)):
     store = make_blob_store(_tenant_settings(settings, principal), "reports")
-    key = f"{principal.tenant_id}/{run_id}/report.md"
+    key = _tenant_key(principal.tenant_id, run_id, "report.md")
     if not store.exists(key):
         raise HTTPException(404, "unknown assessment")
     return store.get(key).decode()
@@ -443,7 +506,7 @@ def get_report_md(run_id: str, principal: Principal = Depends(auth), settings: S
 def get_report_pdf(run_id: str, principal: Principal = Depends(auth), settings: Settings = Depends(settings_dep)):
     """Render the stored report.json to PDF on demand (nothing extra is stored); same tenant rules as the JSON."""
     store = make_blob_store(_tenant_settings(settings, principal), "reports")
-    key = f"{principal.tenant_id}/{run_id}/report.json"
+    key = _tenant_key(principal.tenant_id, run_id, "report.json")
     if not store.exists(key):
         raise HTTPException(404, "unknown assessment")
     report = AssessmentReport.model_validate_json(store.get(key))

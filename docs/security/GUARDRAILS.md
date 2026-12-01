@@ -22,6 +22,7 @@ Each guardrail lists where it is implemented and how to prove it still works. Ad
 | Blob store keys cannot escape the store root | `adapters/storage/local.LocalBlobStore._path` | unit test to add under `GRD` epic |
 | Upload file names are reduced to a basename; oversize uploads rejected | `api/app.create_from_upload` | `tests/test_api.py` |
 | Source schemes are allow-listed | `Settings.allowed_source_schemes`, `registry.make_source` | manual: set the list to `["file"]` and request `gs://` |
+| A request body cannot make the server read its own disk or another tenant's data: `file` sources only inside `READINESS_API_FILE_ROOTS` (empty by default), the deployment's own buckets refused, the workspace never a source on any surface, ids validated, errors without server paths (GRD-10) | `api/app._check_request_source`, `registry.make_source`, `LocalFolderSource(exclude=...)`, `profiles.load_profile` | `tests/test_api.py::test_request_cannot_read_server_paths_or_other_tenants`, `::test_own_buckets_are_never_a_source` |
 | Drive source requests the read-only scope only | `adapters/sources/gdrive.GoogleDriveSource.SCOPES` | code review; the scope string is a constant |
 | API needs a bearer token unless explicitly disabled; constant-time compare | `api/app.auth` | `tests/test_api.py::test_api_requires_token_when_enabled` |
 | Document size and text length caps | `Settings.max_doc_bytes`, `max_text_chars`; `ingestion/extract.extract_text` | `tests/test_pipeline.py` (truncated flag) |
