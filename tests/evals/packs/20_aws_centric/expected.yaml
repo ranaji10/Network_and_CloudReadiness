@@ -12,15 +12,15 @@ checks:
   AI-INT-03: met
   AI-SEC-02: met
 rules:
-  overall_score: 88.0
-  overall_coverage: 90.0
+  overall_score: 71.7
+  overall_coverage: 77.5
   domains:
     network_security:
-      score: 83.7
-      coverage: 87.5
+      score: 54.5
+      coverage: 67.5
     cloud_readiness:
       score: 87.6
       coverage: 90.0
     agentic_ai_readiness:
-      score: 95.6
-      coverage: 93.8
+      score: 77.1
+      coverage: 76.2

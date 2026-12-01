@@ -12,15 +12,15 @@ checks:
   AI-GOV-03: met
   AI-SEC-03: met
 rules:
-  overall_score: 100.0
-  overall_coverage: 100.0
+  overall_score: 97.9
+  overall_coverage: 98.2
   domains:
     network_security:
       score: 100.0
       coverage: 100.0
     cloud_readiness:
-      score: 100.0
-      coverage: 100.0
+      score: 94.1
+      coverage: 95.0
     agentic_ai_readiness:
       score: 100.0
       coverage: 100.0

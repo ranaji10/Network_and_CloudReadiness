@@ -13,15 +13,15 @@ checks:
   AI-INT-03: unknown
   AI-DAT-03: partial
 rules:
-  overall_score: 59.8
-  overall_coverage: 62.5
+  overall_score: 55.8
+  overall_coverage: 59.1
   domains:
     network_security:
       score: 86.3
       coverage: 84.2
     cloud_readiness:
-      score: 29.2
-      coverage: 34.0
+      score: 24.2
+      coverage: 29.0
     agentic_ai_readiness:
-      score: 60.2
-      coverage: 67.5
+      score: 51.1
+      coverage: 61.2

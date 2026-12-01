@@ -1,0 +1,896 @@
+# Answer key for the FICTIONAL "Aamar Mach" document pack (SCR-10). Aamar Mach is not a real company: every
+# name, figure and record in the pack is invented.
+#
+# What this is: the verdict a careful human assessor would give each of the 59 checks from the pack's 45
+# documents, with the weaknesses the documents themselves state. It was written by three reviewers (one per
+# scoring domain) who read the extracted document text and the check questions only: they did not see the tool's
+# signals, configuration or output, so the key is independent of the engine it measures. Every citation was
+# verified as a verbatim quote of the cited document; the quotes are not stored here, only the document ids.
+#
+# Rubric: the company's CURRENT state (plans and target designs do not count as implemented).
+#   met      in place and operating, no material stated gap, exception or overdue activity
+#   partial  in place in part: covers some systems only, a material exception, an overdue or partly successful
+#            review or test, a draft governing document, or an open finding against it
+#   not_met  the documents state or clearly show it is absent or not working
+#   unknown  no real evidence either way (a product name in a licence sheet is not evidence)
+# For checks that ask whether a document, inventory or register EXISTS, the artefact itself is the evidence.
+#
+# "confidence" is the reviewer's own (low / medium = a reasonable assessor could differ by one step).
+# Measure a run against it with: make eval-realistic PACK=<folder with the documents>   (see ../README.md)
+pack: aamar_mach
+profile: default
+written: '2026-12-01'
+documents_in_pack: 46
+checks:
+  NS-PER-01:
+    status: met
+    confidence: medium
+    rationale: FortiGate NGFWs (85, centrally managed) sit at the internet edge of every site with default-deny
+      and IPS on inbound VIP policies. Open rule-hygiene findings (legacy RDP rule, old firmware at 14 stores) do
+      not remove the control; they are scored under NS-PER-03.
+    stated_gaps:
+    - 'Rule 1005: internet-exposed legacy vendor RDP rule still enabled, no security profile, logging off (F-02,
+      High, open)'
+    - 14 store FortiGates still run FortiOS 7.2 (R-NET-13)
+    - Google Cloud pilot is protected by VPC firewall rules only (no Cloud Armor / Cloud IDS)
+    documents:
+    - AM-NET-001
+    - AM-NET-003
+    - AM-NET-004
+  NS-PER-02:
+    status: partial
+    confidence: medium
+    rationale: All proxied public web/API hostnames sit behind Cloudflare WAF, bot management and always-on DDoS.
+      The EDI and VPN endpoints and the internet links have no upstream volumetric DDoS protection (accepted risk),
+      and six OWASP rules are log-only.
+    stated_gaps:
+    - No upstream volumetric DDoS protection for vpn, vpn2, edi and the internet links (R-NET-09 / EDGE-05, risk
+      accepted)
+    - edi (AS2 over HTTPS) endpoint is DNS-only and not behind the Cloudflare WAF
+    - Six OWASP Core Ruleset rules run in log mode, not block (EDGE-03)
+    - API Shield schema validation covers only 62% of API endpoints (EDGE-04)
+    - WordPress and Supplier Portal run end-of-life stacks behind the WAF (EDGE-06)
+    documents:
+    - AM-NET-004
+  NS-PER-03:
+    status: partial
+    confidence: high
+    rationale: The rule set is exported, owned and default-deny on every firewall, but the six-monthly full review
+      is overdue (last 18-Sep-2025), OT firewalls have never been reviewed, and expired temporary and any-service
+      rules remain enabled.
+    stated_gaps:
+    - Full rule review 7 months overdue against the 6-month requirement (F-01; ISO OFI-26-02)
+    - OT firewalls not included in any formal review since Oct-2022; OT implicit deny not logged (F-10)
+    - Expired temporary rules still enabled (1014, 1027, 2038); temporary rule 2021 in place since 2022
+    - Logging disabled on 17 accepting rules (F-09)
+    - Internet-exposed legacy RDP rule 1005 still enabled (F-02)
+    - Quarterly DMZ/internet-facing review last held 22-Apr-2026
+    documents:
+    - AM-CMP-001
+    - AM-NET-003
+  NS-PER-04:
+    status: partial
+    confidence: high
+    rationale: Employee and admin remote access uses FortiClient IPsec VPN with Entra ID SAML MFA, machine certificate
+      and posture checks; vendors are moving to Cloudflare Access. Three legacy vendor VPN accounts and the OT vendor
+      TeamViewer path have no MFA.
+    stated_gaps:
+    - '3 legacy vendor VPN accounts: pre-shared credentials, no MFA, ALL services to non-prod (EX-2025-011, RA-01,
+      F-03)'
+    - 'OT vendor remote support via TeamViewer: no MFA, no session recording, no central identity (R-OT-03, RA-04)'
+    - One Cloudflare Access vendor authenticates with emailed one-time PINs (weaker)
+    - DR VPN gateway not tested since the move to IPsec (RA-02)
+    - 41 macOS devices are not posture-checked for patch level (RA-03)
+    documents:
+    - AM-NET-005
+  NS-SEG-01:
+    status: partial
+    confidence: medium
+    rationale: Zones (DMZ, PROD-APP/DB, K8S, MGMT, OT DMZ, guest) are enforced by an internal segmentation firewall
+      pair with implicit deny, but broad east-west rules are open findings, OT control networks are flat and Kubernetes
+      network policies are incomplete.
+    stated_gaps:
+    - Rule 2021 allows ALL services from PROD-APP to PROD-DB, logging off (F-05, High, open since 2022)
+    - 'Rule 2026: any-internal source to every SQL Server on 1433 (F-06)'
+    - 'Non-prod to prod exception: UAT POS server reads production SQL (rule 2039, F-08, acceptance lapsed)'
+    - Expired BLR-ENG developer access to production PostgreSQL still enabled (rule 2038, F-07)
+    - OT control networks are flat L2; vendor jump PC has ALL services into the control network (F-10)
+    - Kubernetes NetworkPolicies missing in 13 of 34 namespaces (deviation D-11)
+    documents:
+    - AM-CMP-002
+    - AM-NET-001
+    - AM-NET-003
+    - AM-SEC-002
+  NS-SEG-02:
+    status: met
+    confidence: high
+    rationale: An approved current-state topology diagram set (v3.2, as built 12-Aug-2026, within its review date)
+      and a phpIPAM-sourced CIDR plan exported 28-Oct-2026 cover all sites, zones, VLANs, routing, NAT, public IPs
+      and overlap analysis.
+    stated_gaps: []
+    documents:
+    - AM-NET-001
+    - AM-NET-002
+  NS-SEG-03:
+    status: partial
+    confidence: medium
+    rationale: Data-centre administration is isolated on MGMT/OOB VLANs and reached only through PAM360-brokered
+      jump hosts, with no admin on WAN interfaces. Coverage is 94% against a 100% target and OT vendor administration
+      bypasses PAM via TeamViewer.
+    stated_gaps:
+    - 'Servers reachable for admin only through PAM360/jump hosts: 94% vs 100% target (plant and hub hosts)'
+    - OT vendor admin access via TeamViewer on OT jump PCs with no MFA and no PAM (R-OT-03, F-11)
+    - ESXi SSH service enabled on plant hosts for plant IT admin hosts (deviation D-03)
+    - Legacy AWS account administered via a public bastion from the BLR-ENG egress IP, not via PAM360
+    documents:
+    - AM-IAM-002
+    - AM-NET-001
+    - AM-NET-003
+  NS-SEG-04:
+    status: partial
+    confidence: high
+    rationale: Guest SSIDs are isolated and internet-only at every site and AM-CORP uses 802.1X EAP-TLS, but the
+      handheld SSID uses WPA2-PSK, stores use PEAP-MSCHAPv2, BLR-ENG uses Meraki cloud authentication, and the standard's
+      June 2026 review is overdue.
+    stated_gaps:
+    - AM-SCAN handheld SSID uses WPA2-Personal PSK at 3 plants and 7 hubs (EX-2024-017, R-NET-11)
+    - AM-STAFF in 68 stores uses PEAP-MSCHAPv2 instead of EAP-TLS (EX-2025-021)
+    - BLR-ENG Wi-Fi uses Meraki cloud authentication, non-standard (EX-2023-009, R-NET-17)
+    - AM-IOT SSID uses WPA2-Personal with one PSK per device class
+    - Wireless standard's scheduled June 2026 review was postponed; v2.1 planned for December 2026
+    documents:
+    - AM-NET-001
+    - AM-NET-006
+  NS-IAM-01:
+    status: partial
+    confidence: medium
+    rationale: Entra ID (synchronised from AD) is the central identity provider with SAML/OIDC SSO to SaaS, VPN,
+      PAM360 and Google Cloud; 21 of 27 workforce applications (78%) are covered. Oracle EBS, MachPOS, Locus, TrackOn
+      and the AWS console have no SSO.
+    stated_gaps:
+    - Oracle EBS (Tier 0) uses 612 local accounts without SSO or MFA (ID-01)
+    - MachPOS back office and tills use local accounts and shared till logins (ID-02)
+    - GitLab authenticates via LDAP; SAML with Entra ID only planned (ID-03)
+    - 'AWS legacy account not federated: 8 IAM users (ID-04)'
+    - Locus and TrackOn SaaS use local accounts
+    documents:
+    - AM-IAM-001
+  NS-IAM-02:
+    status: partial
+    confidence: high
+    rationale: MFA is enforced through Entra Conditional Access (99.1% registered) with phishing-resistant FIDO2
+      for directory roles, but store staff, Oracle EBS users, three legacy vendor VPN accounts and OT vendor access
+      are exempt, and AWS console MFA covers 5 of 8 users.
+    stated_gaps:
+    - 'Store staff: shared till logins and no MFA (exception EX-2025-004)'
+    - Oracle EBS local authentication without MFA (exception EX-2024-022)
+    - Three legacy vendor VPN accounts without MFA (EX-2025-011)
+    - FrostTech OT vendor TeamViewer access without MFA (R-OT-03)
+    - 'AWS legacy console: MFA on 5 of 8 IAM users; GitLab has no MFA at the application'
+    - 'Tier 1 server administrators using FIDO2: 83% vs 100% target (Mar-2027)'
+    - 'Break-glass account tests overdue: 0% on schedule in 2026'
+    documents:
+    - AM-CMP-002
+    - AM-IAM-001
+    - AM-IAM-002
+  NS-IAM-03:
+    status: partial
+    confidence: high
+    rationale: A tiered admin model, PIM/PAM360 just-in-time access and quarterly access reviews operate with evidence
+      (Q2 FY27 campaign), but Oracle EBS responsibility reviews are two quarters overdue and some service accounts
+      are over-privileged.
+    stated_gaps:
+    - EBS responsibility reviews two quarters overdue; 2,940 assignments not reviewed since March 2026 (AR-27-Q2-01,
+      OFI-26-01)
+    - Over-privileged service accounts, e.g. svc_scan_fs (Modify on 6 shares) and svc_veeam_guest (local admin on
+      141 servers)
+    - Leaver feed failure left 9 accounts enabled for up to 30 days in Aug-2026 (since fixed)
+    - Google Cloud Organization Administrator held permanently by 3 people
+    - 'Scheduled reviews completed on time: 93% vs 100% target; EBS exception review also overdue'
+    documents:
+    - AM-CMP-002
+    - AM-SEC-005
+  NS-IAM-04:
+    status: partial
+    confidence: high
+    rationale: A register covers every machine identity and most secrets sit in PAM360, Vault or Secret Manager
+      with defined rotation classes, but 26 register rows are overdue for rotation, 9 credentials live in a KeePass
+      file and 2 are in plaintext config files.
+    stated_gaps:
+    - 26 of 81 register rows overdue for rotation, incl. 14 of 61 AD service accounts
+    - 9 service account passwords held in a legacy KeePass file on an IT share (ID-05)
+    - 2 database application passwords in plaintext config files, one on an internet-facing DMZ server (SA-039,
+      SA-040)
+    - 3 user-managed Google Cloud service account keys, none rotated; org policy to disable key creation pending
+    - EBS APPS password last changed 2024
+    documents:
+    - AM-CMP-002
+    - AM-IAM-001
+    - AM-IAM-003
+  NS-DET-01:
+    status: partial
+    confidence: high
+    rationale: A Wazuh SIEM with 24x7 SOC monitoring and 90-day hot / 365-day total retention is in place, but only
+      22 of 25 Tier 0-1 systems feed it, cloud and OT logs are missing, and branch firewall logs are kept 90 days
+      against the 180-day CERT-In requirement.
+    stated_gaps:
+    - SIEM coverage 22 of 25 Tier 0-1 systems (88%); OT/SCADA, MachBondhu (GCP) and StockFlow not covered
+    - Google Cloud pilot audit logs and AWS CloudTrail not collected in the SIEM (G-01, G-06)
+    - Store, hub and plant firewall logs kept 90 days, below the 180-day CERT-In requirement (R-NET-15, F-13)
+    - EBS application sign-on audit not collected (G-04)
+    - Log archive on NFS is not immutable / no write-once storage
+    - Logging disabled on 17 accepting firewall rules; OT firewall implicit deny not logged
+    documents:
+    - AM-CMP-002
+    - AM-NET-001
+    - AM-OPS-001
+  NS-DET-02:
+    status: partial
+    confidence: medium
+    rationale: FortiGate IPS runs in prevent mode at the internet edge, internal segmentation and branch firewalls,
+      with CrowdStrike Falcon on 2,436 endpoints and servers and Cloudflare WAF at the edge. There is no IDS/IPS
+      on plant OT networks or in the Google Cloud pilot.
+    stated_gaps:
+    - No OT network monitoring/IDS at plants; no IPS profile for OT protocols (G-02)
+    - 'Google Cloud pilot: VPC firewall rules only; Cloud IDS and Cloud Armor not deployed'
+    - Some accept rules carry no security profile (e.g. 1005 internet RDP, 2021 PROD-APP to PROD-DB ALL)
+    - BLR-ENG internet egress allows ALL services without SSL inspection (F-12)
+    documents:
+    - AM-NET-001
+    - AM-OPS-001
+  NS-DET-03:
+    status: partial
+    confidence: high
+    rationale: Scanning (daily agent, weekly network and external), severity SLAs and monthly/quarterly patch cycles
+      are defined and running, but only 78% of criticals are fixed within SLA (target 95%), 41 criticals remain
+      open and end-of-support systems cannot be patched.
+    stated_gaps:
+    - 'Critical vulnerabilities fixed within SLA: 78% vs 95% target; ISO minor nonconformity NC-26-02'
+    - 41 open critical vulnerabilities at quarter end, 23 on end-of-support systems
+    - Oracle EBS database six quarterly Release Updates behind (19.21, April 2024)
+    - 6 risk acceptances had expired without renewal (NC-26-02)
+    - OT assets not actively scanned; SCADA historians on Windows Server 2012 R2 cannot be patched (R-OT-05)
+    - Production patch compliance 92% vs 95%; server scan coverage 96% vs 98%
+    - GitLab behind security-supported releases; PostgreSQL 14 reaching end of life 12-Nov-2026
+    documents:
+    - AM-CMP-002
+    - AM-SEC-003
+  NS-DET-04:
+    status: met
+    confidence: medium
+    rationale: An approved IR plan (v4.2) was exercised in an externally facilitated tabletop on 21-Aug-2026, the
+      plan was updated from it and the high findings on the IR process are closed; the ISO auditor noted mature
+      practice. Three related technical actions remain in progress.
+    stated_gaps:
+    - During the exercise objective O4 (ransom decision) was not met and O2, O5, O6 were partially met (IR-process
+      findings since closed)
+    - Corrective actions F4 (EBS recovery vs RTO), F5 (LIMS isolation) and F6 (svc_scan_fs) still in progress, due
+      Nov-Dec 2026
+    - Temporary DB access granted for INC-26-0318 (firewall rule 2038) still not removed
+    documents:
+    - AM-CMP-001
+    - AM-SEC-004
+  NS-RES-01:
+    status: partial
+    confidence: high
+    rationale: TLS 1.2+ is used externally and most databases use TDE or LUKS, but the Restricted Oracle EBS database
+      is not encrypted at rest, the F5 still permits TLS 1.1 from Cloudflare, and traffic is plain HTTP inside the
+      Kubernetes cluster.
+    stated_gaps:
+    - Oracle EBS database (Restricted data) not encrypted at rest; Advanced Security option not licensed
+    - F5 client-side profile still permits TLS 1.1 (EDGE-01; open pen-test medium finding)
+    - Ingress-to-pod traffic is unencrypted HTTP inside the cluster; no service mesh
+    - SQL*Net encryption not enforced for the EBS application tier (deviation D-07)
+    - ISO control A.8.24 Use of cryptography recorded as partially implemented
+    documents:
+    - AM-ARC-001
+    - AM-CMP-002
+    - AM-NET-004
+    - AM-SEC-002
+    - AM-SEC-003
+  NS-RES-02:
+    status: partial
+    confidence: high
+    rationale: Veeam backups have immutable primary and DR copies plus offline tape, RPO/RTO per application and
+      monthly restore tests, but plant and Microsoft 365 backups are not immutable/offsite, Velero restores are
+      untested and an EBS restore would exceed its RTO.
+    stated_gaps:
+    - Plant NAS repositories not immutable; copies reach KOL-DC1 only weekly (BKP-EX-01); immutable coverage 93%
+      vs 100%
+    - Microsoft 365 backup has no offsite or immutable copy (BKP-EX-03)
+    - Velero (Kubernetes) restores not tested since 2025; Oct-2026 restore item not executed (BKP-EX-05, TD-09)
+    - EBS app tier backed up daily only; full restore never tested at scale, est. 9-11 h vs 4 h RTO (BKP-EX-06)
+    - 'Tier 0 application restore tests on schedule: 67% vs 100%'
+    - Atlassian Cloud has no independent backup (BKP-EX-04)
+    - Aug-2026 LIMS restore from the Haldia NAS copy failed (broken chain), passed on re-test
+    documents:
+    - AM-BDR-001
+    - AM-BDR-002
+  NS-RES-03:
+    status: partial
+    confidence: high
+    rationale: HA firewall pairs, dual ISPs, MPLS plus SD-WAN and a DR site with replication exist, but the June
+      2026 DR test failed for EBS and ColdTrack, DR capacity cannot carry month-end load, and both KOL-DC1 carriers
+      share one building conduit.
+    stated_gaps:
+    - 'DR test 14-Jun-2026: EBS missed its 4 h RTO (6 h 55 m); ColdTrack not recovered, re-test pending 12-Dec-2026'
+    - DR-CL01 capacity insufficient for month-end load (DRT-07, open)
+    - KOL-DC1's two carriers enter the building through the same conduit (shared-risk point)
+    - VPN is a single concentration point in KOL-DC1 (RA-05); DR VPN untested
+    - Oracle EBS production database is a single instance (no RAC)
+    - Simultaneous loss of KOL-DC1 and MUM-DR1 not covered by the current design
+    - Bank H2H failover only partial in the DR test (fixed Aug-2026)
+    documents:
+    - AM-BDR-002
+    - AM-NET-001
+    - AM-NET-005
+    - AM-NET-007
+  CR-CMP-01:
+    status: partial
+    confidence: medium
+    rationale: 'CMDB/RVTools export lists all 202 servers with vCPU, RAM, disk, OS version and end-of-support, but
+      ownership is weak: 71 CIs carry team names only, one running VM has no owner, cloud instances are synced manually
+      and two GCP projects sit outside the inventory.'
+    stated_gaps:
+    - Owner field holds team names, not named individuals, for 71 CIs (REC-03; ISO OFI-25-03 still open)
+    - kdc1u-wp-staging is running with no owner or change record (REC-05)
+    - Cloud instances are synced into the CMDB manually each month (REC-06)
+    - Two GCP projects (am-eng-sandbox, fresheye-poc-2024) are outside the pilot inventory with no recorded owner
+    - 6 VMs powered off for more than 180 days still in the CMDB awaiting decommission (REC-01)
+    documents:
+    - AM-CMP-001
+    - AM-CON-003
+    - AM-INV-001
+  CR-CMP-02:
+    status: met
+    confidence: high
+    rationale: A current application portfolio catalogues 42 applications with business/IT owners, criticality tier
+      from the Jan-2026 BIA, RTO/RPO, data stores, servers, a directed dependency list and 39 documented interfaces.
+    stated_gaps:
+    - Personal-data flow maps are incomplete for SaaS providers (CCM DSP-05 answered Partial)
+    - Initial migration view per application is a workshop outcome, not yet a decision
+    documents:
+    - AM-ARC-002
+  CR-CMP-03:
+    status: met
+    confidence: high
+    rationale: 'Containers and orchestration are in production: three RKE2 Kubernetes clusters run 34 MachKart microservices
+      with Argo CD GitOps, Harbor, Kyverno and Helm, at about 9 production deployments a week.'
+    stated_gaps:
+    - RKE2 is community edition with no vendor support for production Kubernetes
+    - Velero restores untested since 2025; Kubernetes state partly outside Git (TD-09)
+    - No cluster autoscaling on-premises; workers hit 85-100% CPU at festival peaks
+    - Packaged software (EBS, POS, LIMS) remains on VMs
+    documents:
+    - AM-ARC-001
+    - AM-INV-003
+    - AM-OPS-003
+  CR-CMP-04:
+    status: met
+    confidence: high
+    rationale: A 45-day daily utilisation report (CPU avg/p95/max, memory, disk, IOPS, network) covers all 196 powered-on
+      servers and spans month-end and the Durga Puja peak, with a per-host right-sizing signal in the summary.
+    stated_gaps:
+    - Observation window is only 45 days (20-Sep to 03-Nov-2026)
+    - 6 hosts have fewer than 45 days of data (5 Paradip plant servers 43 days, ai-wb-team01 32 days)
+    documents:
+    - AM-INV-002
+  CR-DAT-01:
+    status: met
+    confidence: high
+    rationale: The database inventory lists 42 databases with engine, exact version, edition, host, size, monthly
+      growth, HA/DR, backup, encryption, owning application, licence model and support status, including the cloud
+      pilot stores.
+    stated_gaps:
+    - A few vendor-bundled engines carry only approximate versions (e.g. 10.x, 13.x, 15.x)
+    documents:
+    - AM-ARC-001
+    - AM-BDR-001
+    - AM-DAT-001
+  CR-DAT-02:
+    status: met
+    confidence: high
+    rationale: The storage inventory quantifies 13 storage systems, volumes/datastores with average and p95 IOPS,
+      throughput and latency, 16 file shares with size, file counts and growth, object buckets and a capacity forecast.
+    stated_gaps:
+    - IOPS/throughput are array front-end 30-day figures, not guest-level
+    - Plant and office NAS shares have size and growth but mostly no IOPS figures
+    documents:
+    - AM-DAT-002
+  CR-DAT-03:
+    status: met
+    confidence: medium
+    rationale: An approved classification register defines four classes, classifies 43 data assets with owners and
+      locations, and documents legal/contractual residency constraints (India-only rules, Companies Act backups,
+      CERT-In logs).
+    stated_gaps:
+    - 'Aadhaar constraint recorded as not met: unmasked identity scans on the HR share (DA-026, DPR-2026-07)'
+    - 'CERT-In log constraint only partially met: branch firewall logs kept 90 days'
+    - Unmasked production data in EBS and POS UAT (DA-041)
+    - Personal data in BigQuery has no policy tags; personal-data flow maps incomplete for SaaS providers
+    documents:
+    - AM-CMP-003
+    - AM-DAT-003
+  CR-DAT-04:
+    status: met
+    confidence: medium
+    rationale: An approved Backup Policy v3.3 documents schedules and methods per platform, a retention schedule
+      (30 daily/12 weekly, monthly and 8-year yearly tapes) and interim minimums for cloud workloads; exceptions
+      are recorded in the policy.
+    stated_gaps:
+    - Eight recorded exceptions (BKP-EX-01..08), e.g. plant NAS repositories not immutable, FreshEye 62 TB images
+      without off-site backup
+    - Target cloud backup design not yet approved (decision D-BDR-01 due Jan-2027)
+    - Object versioning/retention not configured on 3 of 6 pilot Cloud Storage buckets
+    - Velero restores untested since 2025; EBS full restore drill outstanding (Tier 0 restore tests 67%)
+    - Retention enforcement is manual in most systems; Scans share has no retention policy
+    documents:
+    - AM-BDR-001
+  CR-NET-01:
+    status: partial
+    confidence: high
+    rationale: A detailed hybrid connectivity plan exists (Partner Interconnect x4, HA VPN backup, bandwidth and
+      latency model) but it is v0.9 Draft awaiting steering approval with open decisions; today only a pilot HA
+      VPN over shared internet links is in place.
+    stated_gaps:
+    - Plan is v0.9 Draft, not approved (steering decision due 26-Nov-2026)
+    - Open decisions D-07 (inspection/SD-WAN hub), D-08 (carrier choice), D-09 (transit after DC exit)
+    - Interconnect not ordered; carrier lead time 10-12 weeks could delay wave 1
+    - Current HA VPN shares the customer-facing internet links and one on-premises firewall pair
+    - KOL-DC1 carriers share one building conduit (single point of failure)
+    - Guwahati/North-East sites on 4G backup exceed the 60 ms latency target
+    documents:
+    - AM-NET-007
+  CR-NET-02:
+    status: partial
+    confidence: medium
+    rationale: The IP plan (phpIPAM export) is documented with an overlap analysis and 10.100.0.0/14 reserved and
+      checked free for Google Cloud, but a critical overlap exists today between BLR-ENG and the pilot's auto-mode
+      VPC, and the renumbering is not scheduled.
+    stated_gaps:
+    - 'OV-01 Critical: BLR-ENG 10.160.0.0/16 overlaps the GCP am-analytics-prd auto-mode default VPC subnet 10.160.0.0/20'
+    - BLR-ENG renumbering to 10.31.0.0/20 proposed but not scheduled (R-W3)
+    - 'OV-02 High: RKE2 production pod CIDR 10.42.0.0/16 fully overlaps PDP-PLT (NAT workaround, two incidents in
+      2025)'
+    - 'OV-03: identical 192.168.1.0/24 OT ranges at three plants'
+    - Org policy compute.skipDefaultNetworkCreation not yet enforced
+    documents:
+    - AM-NET-002
+    - AM-NET-007
+  CR-NET-03:
+    status: partial
+    confidence: high
+    rationale: Workforce identity is federated to Google Cloud (SAML SSO and provisioning from Entra ID, CA-10 MFA),
+      but workloads still use user-managed service account keys; Workload Identity Federation is only agreed for
+      the target, and AWS is not federated.
+    stated_gaps:
+    - CI pipelines use long-lived user-managed GCP service account keys (never rotated; one in an unprotected CI
+      variable)
+    - Workload Identity Federation for GitLab and org policy disabling key creation are planned, not in place
+    - Workforce identity model for the target undecided (D-IAM-01, due Dec-2026)
+    - AWS legacy account not federated (8 IAM users, MFA on 5 of 8)
+    - GCP IAM uses a mix of individual and group bindings; org admin held permanently by 3 people
+    documents:
+    - AM-IAM-001
+    - AM-IAM-003
+    - AM-OPS-003
+  CR-NET-04:
+    status: partial
+    confidence: medium
+    rationale: Current DNS and certificate management is documented and approved, with hybrid forwarding to the
+      GCP pilot, but the cloud strategy (Cloud DNS private zone, Google-managed certificates, CA Service) is only
+      planned or under evaluation and certificate lifecycle has open gaps.
+    stated_gaps:
+    - Cloud DNS private zone gcp.corp.aamarmach.in is planned only; cloud DNS design sits in the draft AM-NET-007
+    - Google-managed certificates and Certificate Authority Service for cloud are planned/evaluation items, not
+      decided
+    - Certificate inventory discovery is partial; full internal discovery due Dec-2026
+    - Public certificates on non-proxied services renewed manually; ACME automation targeted Q1 2027
+    - Issuing CA has no HSM and runs Windows Server 2016 (end of support 12-Jan-2027)
+    - Stale conditional forwarder to AWS; 6 certificates expiring within 30 days at 02-Nov-2026
+    documents:
+    - AM-ARC-003
+    - AM-NET-007
+  CR-SEC-01:
+    status: met
+    confidence: high
+    rationale: An approved, quarterly-reviewed regulatory obligations register identifies 25 obligations (DPDP,
+      CERT-In, Companies Act, GST, RBI, PCI DSS, ISO 27001, FSSAI, export and contractual) with owners, status and
+      cloud implications; GDPR assessed as not applicable.
+    stated_gaps: []
+    documents:
+    - AM-CMP-001
+    - AM-CMP-003
+  CR-SEC-02:
+    status: partial
+    confidence: low
+    rationale: 'No landing zone standard is approved yet: the security policy requires an approved landing zone
+      and a few guardrails exist (region org policy, intended CIS GCP benchmark), but landing-zone controls are
+      still being defined and foundations only start Dec-2026.'
+    stated_gaps:
+    - Landing-zone security design not approved (CCM IVS-07 Partial; target 28-Feb-2027)
+    - Landing-zone foundations not started (Dec-2026 to Feb-2027); no landing zone design document in the pack
+    - Pilot lacks CMEK, VPC Service Controls and Access Transparency
+    - Pilot uses an auto-mode default VPC and mixes development and production in one project
+    - CIS Google Cloud Foundations/GKE benchmarks only to be added once the landing zone exists; Terraform policy
+      checks not enforced
+    - Shared responsibility (SSRM) matrix for Google Cloud still in draft
+    documents:
+    - AM-CMP-002
+    - AM-DAT-004
+    - AM-SEC-001
+    - AM-SEC-002
+  CR-SEC-03:
+    status: partial
+    confidence: medium
+    rationale: The security policy states that cloud workloads holding Restricted data use customer-managed keys
+      and CMEK is the stated target, but the pilot uses Google-managed keys only and no cloud key-management design
+      (KMS hierarchy, rotation, ownership) is in place.
+    stated_gaps:
+    - CMEK not used anywhere in the Google Cloud pilot (CCM CEK-08 Partial; target 2027-03-31)
+    - Personal/Confidential data in BigQuery without CMEK (DP-03)
+    - No documented Cloud KMS design (key hierarchy, rotation, HSM/EKM choice) in the pack
+    - No independent key-management audit; some keys and secrets overdue for rotation
+    - On-premises issuing CA key held in software (no HSM); EBS database not encrypted at rest
+    documents:
+    - AM-AI-005
+    - AM-CMP-002
+    - AM-DAT-004
+    - AM-SEC-001
+  CR-SEC-04:
+    status: partial
+    confidence: medium
+    rationale: Cloud posture is checked daily with Security Command Center (Standard) and Admin Activity logs are
+      retained in Cloud Logging, but cloud logs are not in the SIEM, Data Access logs are off and the central-logging
+      approach is an open decision.
+    stated_gaps:
+    - Google Cloud pilot logs not in the SIEM; Data Access audit logs off (G-01)
+    - Central log approach undecided (D-SEC-03, decision Jan-2027; in place before wave 1)
+    - VPC flow logs off; no Cloud IDS or Cloud Armor in the pilot
+    - AWS CloudTrail not collected (G-06, accepted until account closure)
+    - Only Security Command Center Standard tier; MachBondhu (Google Cloud) not covered by the SIEM
+    documents:
+    - AM-AI-005
+    - AM-OPS-001
+    - AM-SEC-003
+  CR-COS-01:
+    status: met
+    confidence: medium
+    rationale: A current licence inventory (52 lines) records owned vs required quantities, agreements, term/renewal
+      dates, cost and Google Cloud portability with rules, backed by a 29-contract register with notice dates and
+      actions.
+    stated_gaps:
+    - Portability assessments are a working view not yet confirmed with vendors
+    - 5 licence lines show shortfalls (Oracle DB EE and packs 8 processors, SQL Server Enterprise 16 cores, Ubuntu
+      ESM 3)
+    - VMware VVF subscription renewal due 30-Nov-2026 still under negotiation
+    - Oracle licence position paper and Microsoft renewal strategy not started (CA-04, CA-05)
+    documents:
+    - AM-CON-001
+    - AM-INV-003
+  CR-COS-02:
+    status: met
+    confidence: high
+    rationale: A Finance-reviewed infrastructure cost baseline for FY2025-26 (INR 28.5 crore) exists with 64 cost
+      lines, staff and depreciation, unit costs and a five-year status-quo projection, sourced from audited ledger
+      actuals.
+    stated_gaps:
+    - Oracle and Microsoft licence shortfalls are not included in the baseline
+    - End-user devices, business applications and SaaS are excluded from the TCO scope
+    documents:
+    - AM-CON-002
+  CR-COS-03:
+    status: partial
+    confidence: medium
+    rationale: 'Cost governance exists only as an unapproved v0.3 draft: there is no approved policy and no FinOps
+      owner; budgets with alerts cover 2 of 5 projects and informal labels cover 41% of resources.'
+    stated_gaps:
+    - No approved cloud cost governance policy (draft v0.3; approval targeted 20-Jan-2027)
+    - No FinOps owner and no cloud budget in the IT budget structure (CG-01; decision CG-D1 open)
+    - Budgets with alerts on only 2 of 5 projects (CG-02)
+    - Label coverage 41% of billable resources; 58% of spend attributable (CG-03)
+    - Two orphan projects with no recorded owner (CG-04)
+    - Billing account owned by the reseller; no commitments; past cost incidents without guardrails (CG-05, CG-07,
+      CG-08)
+    documents:
+    - AM-CON-003
+  CR-COS-04:
+    status: partial
+    confidence: high
+    rationale: CI/CD and GitOps are mature for container services, monitoring (Zabbix, Prometheus, SIEM) and a runbook
+      catalogue exist, but only about 35% of infrastructure is declared as code, several deployments are manual
+      and some runbooks are overdue.
+    stated_gaps:
+    - Only about 35% of infrastructure configuration is declared as code; vSphere, network devices and Entra ID
+      are manual
+    - GCP pilot Terraform coverage about 60% with console drift; policy-as-code not enforced
+    - EBS, POS and Windows applications deployed manually or by script; Jenkins legacy jobs remain
+    - No APM or distributed tracing in production; Opsgenie and Zabbix 6.0 reaching end of support
+    - 89% of runbooks reviewed in 12 months (RB-K8S-07 and three DR runbooks overdue)
+    - Long-lived cloud keys in CI; 31 CI variables neither protected nor masked; images not signed
+    documents:
+    - AM-OPS-001
+    - AM-OPS-002
+    - AM-OPS-003
+  CR-COS-05:
+    status: partial
+    confidence: low
+    rationale: A detailed skills and change plan exists (skills survey, 72-certificate target, three-phase training,
+      budget, target operating model, role changes), but it is a proposal awaiting steering approval and current
+      cloud skills are thin.
+    stated_gaps:
+    - Plan, FY2026-27 budget, 6 new roles and operating-model principles are still requested decisions (steering
+      11-Nov-2026)
+    - Only 9 people hold a Google Cloud certification; none hold the network or security professional certifications
+      waves 1-2 need
+    - Terraform, GKE, cloud networking and FinOps rated weakest; FinOps rated none by 8 of 10 teams
+    - Full RACI / operating model handbook not due until Mar-2027; FinOps lead not confirmed
+    - Oracle expertise concentrated in 3 DBAs; dependency on the migration partner
+    documents:
+    - AM-OPS-004
+  AI-DAT-01:
+    status: partial
+    confidence: high
+    rationale: 'An approved classification register names owners, stewards and classes for 43 data assets, but there
+      is no enterprise catalogue: the Confluence dictionary is 38% stale, Dataplex is only a pilot without a glossary,
+      and AMDW, file shares and SaaS data are uncatalogued.'
+    stated_gaps:
+    - No enterprise catalogue or glossary; Confluence data dictionary has 38% of entries not reviewed in 12 months
+      (DP-04)
+    - Dataplex Universal Catalog is a pilot covering BigQuery only, with no business glossary
+    - No catalogue for AMDW, file shares or SaaS data
+    - No policy tags or column-level security on personal data in BigQuery
+    documents:
+    - AM-DAT-003
+    - AM-DAT-004
+  AI-DAT-02:
+    status: partial
+    confidence: medium
+    rationale: 'A SQL Server warehouse (AMDW) is in production and a BigQuery lakehouse (Matsya) runs as a pilot,
+      but governance is incomplete: two platforms with diverging metric definitions, batch overruns, no policy tags
+      or column-level security, and dev and prod datasets in one project.'
+    stated_gaps:
+    - Two parallel platforms (AMDW and BigQuery) with diverging metric definitions (DP-01)
+    - SSIS nightly batch overran on 29 of 183 days; dashboards ready by 07:00 on only 86% of days (DP-02)
+    - Personal data in BigQuery without policy tags, column/row-level security, CMEK or VPC Service Controls (DP-03)
+    - BigQuery lakehouse is still a pilot; development datasets share the production project
+    documents:
+    - AM-DAT-004
+  AI-DAT-03:
+    status: partial
+    confidence: high
+    rationale: Retrieval is in production only for 1,860 public help-centre articles (Vertex AI Search) and product
+      search (Elasticsearch). Internal SOPs and policies are keyword-only in SharePoint, contracts are not indexed,
+      and no vector database is in production.
+    stated_gaps:
+    - Internal policy and SOP search (~6,000 documents) is keyword only; RAG pilot only proposed
+    - No vector database in production; options still being compared (decision D-AI-02)
+    - Semantic search over contracts not started
+    - FreshEye image embeddings held in PostgreSQL without a vector index (experimental)
+    documents:
+    - AM-DAT-004
+  AI-DAT-04:
+    status: partial
+    confidence: high
+    rationale: Quality assertions and automatic lineage exist for the Dataform/BigQuery pipelines only. SSIS has
+      no lineage and checks on 40% of packages, there are no published quality SLAs or profiling, and 9 data-quality
+      incidents occurred in six months.
+    stated_gaps:
+    - Lineage only for Dataform pipelines; none for SSIS, Power BI lineage only inside the Power BI service (DP-05)
+    - SSIS row-count and null checks on only 40% of packages
+    - No published quality scores or SLAs per data product; no automated profiling
+    - 9 data-quality incidents in the last 6 months
+    documents:
+    - AM-DAT-004
+  AI-INT-01:
+    status: partial
+    confidence: medium
+    rationale: A catalogue of 32 APIs and 31 Kafka topics covers commerce, EBS (ISG REST) and agent routes, but
+      only 62% of routes have OpenAPI files and several core integrations (POS to EBS, TraceNet, WMS, Supplier Portal,
+      bank) are still file-based with no API equivalent.
+    stated_gaps:
+    - OpenAPI coverage is 62% of routes (API-G1, target 100% by Jun-2027)
+    - 'File-based integrations with no API equivalent: POS to EBS, TraceNet XML, WMS SFTP, Supplier Portal CSV,
+      bank H2H (API-G4)'
+    - No schema registry for Kafka events (API-G3)
+    - No developer portal (API-G5)
+    documents:
+    - AM-AI-004
+    - AM-CMP-002
+  AI-INT-02:
+    status: partial
+    confidence: medium
+    rationale: Kong 3.6 fronts customer, partner and agent routes with JWT/OAuth scopes, per-consumer quotas and
+      access logs to the SIEM. Several internal APIs bypass it (POS sync, lot traceability, EBS item/price), and
+      EBS ISG behind Kong still uses basic authentication.
+    stated_gaps:
+    - 'Internal APIs called directly, not through Kong: POS sync (API-022), lot traceability (API-024), EBS ISG
+      items/prices (API-021)'
+    - EBS ISG integration users (ISG_MACHKART, BHANDAR_AGENT) use basic authentication behind Kong (API-G2 / AS-05)
+    - Legacy partner routes still use API keys and shared-secret headers
+    - Gateway for the target platform undecided (D-API-01); no developer portal
+    documents:
+    - AM-AI-004
+  AI-INT-03:
+    status: partial
+    confidence: medium
+    rationale: Vertex AI (Gemini 3.5 Flash, Vertex AI Search, Pipelines) with Cloud Run hosting is in production
+      in asia-south1, but dev, test and prod share one 'sandbox' project, there is no VPC-SC/CMEK, and pay-as-you-go
+      model access produced HTTP 429 errors at peak.
+    stated_gaps:
+    - Development, test and production share the am-ai-sandbox project (AS-04 / CI-09)
+    - No VPC Service Controls or CMEK on the AI projects
+    - No provisioned model throughput; HTTP 429 errors for 12 minutes on 18-Oct-2026 (decision D-AI-01 open)
+    - Workbench uses the default compute service account; CI deploys with a user-managed key
+    documents:
+    - AM-AI-005
+  AI-INT-04:
+    status: met
+    confidence: medium
+    rationale: 'A defined orchestration approach is in use: Gemini function calling with a fixed state machine (MachBondhu,
+      production), Google ADK for the Bhandar agent, tools as OpenAPI operations through Kong, MCP rules with one
+      internal pilot server, and framework choices recorded in ADRs.'
+    stated_gaps:
+    - Only one MCP server exists and it is pilot/development only, not approved for production use
+    - Agent-to-agent protocols are not used; the ADK-based Bhandar agent is still a pilot
+    documents:
+    - AM-AI-004
+    - AM-AI-005
+  AI-INT-05:
+    status: partial
+    confidence: high
+    rationale: 'Agents run on autoscaling Cloud Run and training uses on-demand cloud GPUs, but nothing is reserved:
+      model calls hit HTTP 429 for 12 minutes at the Oct-2026 peak, two training jobs waited over 6 hours for L4
+      capacity, and the on-premises cluster has no cluster autoscaling.'
+    stated_gaps:
+    - No reserved/provisioned model throughput; HTTP 429 errors for 12 minutes on 18-Oct-2026 (AI-INC-2026-07)
+    - L4 GPU capacity in asia-south1 not reserved; two training jobs waited more than 6 hours in October
+    - On-premises RKE2 has no cluster autoscaling; workers at 85-100% CPU at festival peak with manual pre-scaling
+    - On-premises GPU footprint is fixed (2 x L4 server, 9 Jetson edge devices)
+    documents:
+    - AM-AI-005
+    - AM-AI-007
+    - AM-ARC-001
+  AI-GOV-01:
+    status: met
+    confidence: high
+    rationale: The AI Acceptable Use and Responsible AI Policy v2.1 is approved by the CEO, effective 20-Oct-2026
+      with a 6-month review cycle, and covers approved tools, prohibited uses, autonomy levels and approval gates;
+      it is referenced from the Information Security Policy.
+    stated_gaps:
+    - AI safety training completion 91% against a 95% target (minor)
+    - 'One open policy exception: EX-AI-2026-02 for Freshdesk Freddy AI Copilot until 31-Dec-2026'
+    documents:
+    - AM-AI-001
+    - AM-SEC-001
+  AI-GOV-02:
+    status: partial
+    confidence: high
+    rationale: An approved risk-assessment/DPIA procedure with a register is operating (MachBondhu DPIA approved
+      before launch, Bhandar assessed), but Freddy AI Copilot went live before assessment and is used under exception,
+      and the FreshEye DPIA screening is still pending.
+    stated_gaps:
+    - Freshdesk Freddy AI Copilot (High tier, personal data) enabled Jun-2025 before assessment; DPIA update incomplete,
+      in use under exception
+    - FreshEye DPIA screening for worker imagery still pending (risk assessment dates from Sep-2024)
+    - MachBondhu DPIA condition C4 (children's data position) open, due 31-Dec-2026
+    documents:
+    - AM-AI-002
+    - AM-AI-006
+    - AM-CMP-002
+  AI-GOV-03:
+    status: met
+    confidence: high
+    rationale: Policy defines autonomy levels and requires human approval for consequential actions; in practice
+      Bhandar only creates draft requisitions that a buyer approves in EBS, limits are enforced outside the model,
+      MachBondhu cannot refund or cancel, and kill switches were tested in Oct-2026.
+    stated_gaps: []
+    documents:
+    - AM-AI-001
+    - AM-AI-003
+    - AM-AI-004
+    - AM-AI-007
+  AI-GOV-04:
+    status: met
+    confidence: high
+    rationale: A current Model and Agent Inventory (02-Nov-2026) lists 17 AI systems with business and technical
+      owners, risk tier, autonomy and review dates, plus 13 models and 8 vendors; it is reviewed monthly and shows
+      no overdue reviews.
+    stated_gaps:
+    - Freddy AI Copilot was in use for about a year before the July 2026 inventory review identified it (now listed)
+    documents:
+    - AM-AI-003
+  AI-GOV-05:
+    status: partial
+    confidence: high
+    rationale: Due diligence and data-use terms are documented for Google, GitHub, Microsoft and Gupshup, but Freshworks
+      Freddy AI is in use on customer data with training, retention and location terms unconfirmed (exception),
+      the Locus incident clause is missing and a Google condition is open.
+    stated_gaps:
+    - 'Freshworks Freddy AI (VDD-03) incomplete: data-use, retention and processing-location terms not confirmed
+      in writing; in use under exception to 31-Dec-2026'
+    - Locus contract lacks a 24-hour incident notification clause (NC-26-01); addendum pending
+    - Google condition V1-3 (Data Access audit logs for Vertex AI, BigQuery, Secret Manager) still open
+    - AI clauses not yet in the standard SaaS contract template (VA-06 drafted)
+    documents:
+    - AM-AI-003
+    - AM-AI-006
+    - AM-CMP-002
+  AI-SEC-01:
+    status: partial
+    confidence: high
+    rationale: Production agents have dedicated, narrowly scoped identities (per-agent service accounts, Keycloak
+      clients and a draft-only EBS user), but the same AI project has a default compute SA with project-wide Editor,
+      a never-rotated deployer key with Cloud Run Admin, and Data Access logs off.
+    stated_gaps:
+    - Vertex AI Workbench uses the Compute Engine default service account with project-wide Editor (SA-057)
+    - sa-gitlab-deployer (Cloud Run Admin) uses a user-managed key never rotated, stored in an unprotected CI variable
+      (SA-054)
+    - Data Access audit logs not enabled for Vertex AI, BigQuery and Secret Manager, limiting auditability of agent
+      identities
+    - Agents share one dev/prod project; some IAM bindings made in the console; other service accounts over-privileged
+      (IAM-05 Partial)
+    documents:
+    - AM-AI-004
+    - AM-AI-005
+    - AM-CMP-002
+    - AM-IAM-003
+  AI-SEC-02:
+    status: partial
+    confidence: high
+    rationale: Vault, PAM360 and Secret Manager are the approved stores and agent secrets are kept out of prompts,
+      but the register shows 26 overdue rotations, plaintext DB passwords in config files, a legacy KeePass file,
+      unprotected CI variables and never-rotated cloud keys.
+    stated_gaps:
+    - 26 of 81 register rows overdue for rotation, including the Freshdesk API key used by MachBondhu (SA-072)
+    - Two database passwords in plaintext configuration files, one on an internet-facing DMZ server (SA-039, SA-040)
+    - 9 service-account passwords in a legacy KeePass file on a file share (retire by 31-Dec-2026)
+    - 31 of 214 CI/CD variables neither protected nor masked; 3 user-managed GCP keys never rotated
+    documents:
+    - AM-AI-007
+    - AM-IAM-003
+    - AM-OPS-003
+  AI-SEC-03:
+    status: partial
+    confidence: medium
+    rationale: Input screening, output checks, PII redaction with Sensitive Data Protection, egress limits and red-team
+      tests operate for both agents, but screening relies on custom code with no managed service (open gap AS-01)
+      and the AI projects have no VPC Service Controls perimeter.
+    stated_gaps:
+    - Prompt and response screening relies on custom orchestrator code; no managed screening service (AS-01, Model
+      Armor only under evaluation)
+    - No VPC Service Controls; public Google API access leaves a data-exfiltration path
+    - Gemini safety settings left at default thresholds
+    - No endpoint DLP for staff devices (UEM-11 Partial); Freddy AI Copilot not covered by these controls
+    documents:
+    - AM-AI-005
+    - AM-AI-007
+  AI-SEC-04:
+    status: partial
+    confidence: high
+    rationale: Every tool call and approval is written to a BigQuery agent-action audit with trace IDs and an immutable
+      export, and Kong logs agent API calls, but the audit and cloud logs are not in the SIEM, Data Access audit
+      logs are off, and MachBondhu is outside SIEM coverage.
+    stated_gaps:
+    - Agent action audit not yet forwarded to the SIEM (AS-02)
+    - Google Cloud pilot logs not in the SIEM and Data Access audit logs off (G-01); MachBondhu is one of 3 Tier
+      0-1 systems without SIEM coverage
+    - No APM or distributed tracing in production (G-03)
+    - Freddy AI Copilot has vendor logs only
+    documents:
+    - AM-AI-003
+    - AM-AI-005
+    - AM-AI-007
+    - AM-OPS-001
+  AI-SEC-05:
+    status: met
+    confidence: medium
+    rationale: Both agents are evaluated against golden sets with release thresholds in GitLab CI and red-teamed
+      (180 prompts, 40 injection scenarios) before each release and model change, with quarterly internal red-team
+      exercises and post-release monitoring; all Oct-2026 results passed.
+    stated_gaps:
+    - No external red-team test yet; first one planned Feb-2027 (AS-03) - judged not material as internal red-teaming
+      gates releases
+    - Vendor-embedded Freddy AI Copilot is not evaluated by Aamar Mach
+    documents:
+    - AM-AI-007

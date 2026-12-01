@@ -49,3 +49,6 @@ Thumbs.db
 
 # Agent worktrees created by Claude Code sessions (never commit)
 .claude/worktrees/
+
+# Documents of the realistic evaluation pack (SCR-10): the answer key is tracked, the documents are not.
+/tests/evals/realistic/*/docs/

@@ -110,24 +110,48 @@ Goal: score whether DNS filtering is in place, in the network security domain.
 - **Word or regex?** A signal is treated as a regular expression when it contains any of `\ [ ] ( ) . * + ? |`;
   otherwise it is matched as a whole, case-insensitive word or phrase (`\bphrase\b`). A dot makes it a
   regex, so `10.0.0.0` matches `10a0b0c0` too; write `10\.0\.0\.0` or avoid dots.
-- **Weak vs strong.** Each entry in `signals` found anywhere in the relevant documents counts as one
-  distinct signal; `met_min_signals` distinct ones (default 2) make the check PASS, one makes it PARTIAL.
-  A single `strong_signals` hit is PASS on its own. Use strong signals only for phrases that can only
+- **Weak vs strong.** Each entry in `signals` found in a *home document* of the check (see below) counts as
+  one distinct signal; `met_min_signals` distinct ones (default 2) make the check PASS, one makes it PARTIAL.
+  A single `strong_signals` hit is PASS on its own, and so is a home document whose **title** names a signal
+  (a file called "Utilisation Report" is about utilisation). Use strong signals only for phrases that can only
   mean the control is in place.
-- **Negative signals** flip the check to FAIL whenever they match, regardless of positive hits, while
-  `rules.negative_overrides` is true. Keep them literal and rare (`"no firewall"`, `"mfa is not enforced"`);
-  a loose negative such as `"not"` would fail everything.
+- **Negative signals** say the control is absent (`"no firewall"`, `"mfa is not enforced"`). With
+  `rules.negative_overrides` true they make the check FAIL, unless there is enough evidence of the control
+  *outside the statement that carries the negative* (other sentences, other rows, other home documents): then
+  the negative is an exception to a control that exists and the check is PARTIAL
+  (`rules.negative_with_evidence: partial`, the default; `not_met` restores "any negative means FAIL"). Keep
+  them literal and rare; a loose negative such as `"not"` would fail everything.
 - **Distinct means distinct strings.** The same signal found in five documents is still one signal. Spread
   synonyms across entries rather than repeating one.
 - **Scoring runs on redacted text.** IPs, hostnames, e-mails and secrets have already been replaced by
   placeholders when signals are evaluated, so never write a signal that depends on them.
-- **`doc_classes`** limits the search to documents the classifier put in those classes (`network`,
+- **`doc_classes`: home documents.** The kinds of document that *describe* the control (`network`,
   `architecture`, `security_policy`, `compliance_audit`, `inventory`, `data_storage`, `identity`,
-  `backup_dr`, `contract_license`, `ai_ml`, `operations`). If no relevant document has one of those
-  classes, the check falls back to all relevant documents, so the filter never silently hides evidence.
+  `backup_dr`, `contract_license`, `ai_ml`, `operations`). Set it on the pillar; a check may override it. A
+  document counts when its primary class or one of its secondary classes is listed (the classifier gives a
+  consolidated "IT overview" several classes). The same words in any other document are a **mention**: a VPN
+  product in a licence sheet says a licence was bought, not that remote access is secure. What a mention is
+  worth is a profile rule:
+  - `rules.outside_home_docs` (default `no_evidence`): the pack has home documents for the check, but the
+    signals are only elsewhere. The check stays NO EVIDENCE and becomes a discovery question; the mentions are
+    still listed. `partial` and `full` are the looser settings.
+  - `rules.without_home_docs` (default `partial`): the pack has no home document for the check at all (a
+    start-up with one technical note). The mention is then the only evidence there is and counts as weak
+    evidence, PARTIAL at most.
   Stored questionnaire answers (class `questionnaire`, written by `readiness answer` and scored with
-  `--include-answers`) are searched by every check whatever its `doc_classes`; only the answer text is
-  scored, never the quoted questions or check titles.
+  `--include-answers`) are home evidence for every check; only the answer text is scored, never the quoted
+  questions or check titles.
+- **`asks_for: control | artefact`.** Most checks ask whether something *operates* (`control`, the default).
+  Some ask whether a register or inventory *exists* (`artefact`: a server inventory, a data classification
+  register, a cost baseline). The difference matters for stated weaknesses, next.
+- **Stated weaknesses (`gap_language.yaml`).** When a home document says, in the same sentence or table row
+  as a signal, that something is overdue, not yet done, excepted or not working, the check is held at PARTIAL
+  instead of PASS and the statement is listed in section 3a of the report (the configured phrase always, the
+  text only when snippets are on). `rules.stated_gap_min_hits` (default 1; 0 = off) sets how many are needed.
+  An `artefact` check is not lowered: the end-of-life servers an inventory lists are its content, not a
+  defect of the inventory; they are still listed. Phrases follow the signal convention. Keep them specific:
+  a word that is common in healthy documents ("planned", "exception", "finding") marks everything as weak.
+  Measure a change with `make eval-realistic` (`tests/evals/realistic/README.md`).
 - **`question`** is only used when the LLM judge is enabled (`READINESS_USE_LLM_JUDGE=true`); it is the
   question put to the model for that check. `tags` is free-form and unused by the engine.
 
@@ -140,13 +164,18 @@ parameter of the API. Domain weights are relative; they do not need to sum to 10
 
 ## Migration waves
 
-`recommendations/waves.yaml` sorts the rows of every document classified `inventory` into waves
-(`quick_wins`, `core`, `legacy`). Each wave has `signals` written like check signals; waves are tested from
-the highest `order` down and the first match wins, so a legacy signal beats a core one. Rows matching
-nothing go to `default_wave` (`core`: an unknown workload needs an assessment before it is called a quick
-win). `header_cells` lists first-cell values that mark a header row; `max_rows_per_wave` caps the rows
-printed per wave (the count stays complete). Planning runs on redacted text, so the system labels in the
-report are pseudonyms such as `<host-01>`; the reason column is the configured signal, never document text.
+`recommendations/waves.yaml` sorts the systems listed in documents classified `inventory` (as primary or
+secondary class) into waves (`quick_wins`, `core`, `legacy`). Only **tables of systems** are read: a header row
+with a cell from `system_columns` (hostname, server, vm, ...) and one from `table_hints` (os, vcpu, site, ...),
+then one system per row, labelled by that column. Prose, summaries and tables without a system column are
+ignored; when no table has a system column, tables with an `application_columns` header are used instead, and
+a system that appears in several documents is counted once. Each wave has `signals` written like check
+signals; waves are tested from the highest `order` down and the first match wins, so a legacy signal beats a
+core one. Rows matching nothing go to `default_wave` (`core`: an unknown workload needs an assessment before
+it is called a quick win). `max_rows_per_wave` caps the rows printed per wave (the count stays complete).
+Planning runs on redacted text, so fully qualified host names appear as pseudonyms such as `<host-01>`; a
+share-safe report shows `system-NNN` instead of any label. The reason column is the configured signal, never
+document text.
 Try it with `uv run readiness assess tests/fixtures/synthetic_acme --profile gcp_migration`.
 
 `rules.dedupe_by_product` (default `true`) merges actions whose preferred option (first after the

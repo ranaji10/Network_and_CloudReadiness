@@ -58,13 +58,13 @@ stories:
     notes: "rules.dedupe_by_product (default true); family tags on 73 catalog options; merged actions carry closes_check_ids and a Closes: line in the report"
   - id: REC-07
     title: Wave planner reads tabular inventory rows only and never prints document text
-    status: in_progress
+    status: done
     phase: 6
     owner: claude-code
     branch: claude/festive-mayer-h8sisu
     depends_on: [REC-05]
     acceptance: "prose lines are not systems; system count on the realistic pack is within 10% of the CMDB export; a share-safe report contains no row text"
-    notes: ""
+    notes: "only tables with a system column and a sizing/placement column are read; Aamar Mach pack 1,930 -> 242 systems (237 in the CMDB export); share-safe reports show system-NNN, checked for leaked names in test_realistic.py"
   - id: REC-08
     title: Requested-document checklist (which expected documents are missing from the pack)
     status: todo

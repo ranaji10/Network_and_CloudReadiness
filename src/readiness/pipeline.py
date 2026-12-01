@@ -20,7 +20,7 @@ from readiness.config import Settings
 from readiness.guardrails.audit import AuditLog
 from readiness.guardrails.policy import GuardedLLM
 from readiness.guardrails.redaction import Redactor, share_safe_label, share_safe_ref
-from readiness.ingestion.classify import classify, llm_refine_classification
+from readiness.ingestion.classify import classify_all, llm_refine_classification
 from readiness.ingestion.extract import extract_document
 from readiness.models import AssessmentReport, DocClass, ExtractedDocument, RedactionSummary
 from readiness.ports import DocumentSource, LLMProvider
@@ -29,7 +29,7 @@ from readiness.recommend.engine import recommend
 from readiness.recommend.waves import load_wave_config, plan_waves
 from readiness.report.markdown import render
 from readiness.scoring.engine import composite, score_domain
-from readiness.scoring.profiles import load_domains, load_profile
+from readiness.scoring.profiles import load_domains, load_gap_language, load_profile
 
 log = structlog.get_logger()
 
@@ -50,14 +50,16 @@ def ingest(source: DocumentSource, settings: Settings, audit: AuditLog) -> list[
         if text and is_answers_document(text):
             # A stored questionnaire (AGT-03): score the answer bodies only, never the quoted questions.
             text, answers = evidence_text(text)
-            cls, conf = (DocClass.QUESTIONNAIRE, 1.0) if answers else (DocClass.IRRELEVANT, 0.0)
+            classes, conf = ([DocClass.QUESTIONNAIRE], 1.0) if answers else ([DocClass.IRRELEVANT], 0.0)
         else:
-            cls, conf = classify(ref.name, text) if text else (DocClass.IRRELEVANT, 0.0)
+            classes, conf = classify_all(ref.name, text) if text else ([DocClass.IRRELEVANT], 0.0)
+        cls = classes[0]
         docs.append(
             ExtractedDocument(
                 ref=ref,
                 text=text,
                 classification=cls,
+                classes=classes,
                 classification_confidence=conf,
                 truncated=truncated,
                 extraction_error=err,
@@ -152,6 +154,7 @@ def run_assessment(
         audit.event("docs.llm_classified", provider=guarded.name)
     judge = guarded if settings.use_llm_judge else None
 
+    gaps = load_gap_language(Path(settings.config_dir))
     scores = [
         score_domain(
             dom,
@@ -161,6 +164,7 @@ def run_assessment(
             include_snippets,
             judge_max_docs=settings.judge_max_docs_per_pillar,
             judge_batch_chars=settings.judge_batch_chars,
+            gaps=gaps,
         )
         for dom in domains
     ]
@@ -169,7 +173,7 @@ def run_assessment(
     waves = None
     if profile.migration_waves:
         # Runs on the redacted, classified documents; the plan carries pseudonymised labels and config signals only.
-        waves = plan_waves(docs, load_wave_config(Path(settings.config_dir)))
+        waves = plan_waves(docs, load_wave_config(Path(settings.config_dir)), opaque_labels=share_safe)
         if not waves.inventory_documents:
             warnings.append("Migration waves: no document was classified as inventory, so no wave plan was produced.")
         audit.event("waves.planned", inventory_docs=len(waves.inventory_documents), systems=waves.total_systems)

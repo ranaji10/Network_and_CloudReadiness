@@ -36,7 +36,7 @@ from readiness.models import (
     PillarScore,
 )
 from readiness.ports import LLMProvider
-from readiness.scoring.profiles import CheckDef, DomainDef, PillarDef, Profile
+from readiness.scoring.profiles import CheckDef, DomainDef, GapLanguage, PillarDef, Profile
 
 DEFAULT_JUDGE_MAX_DOCS = 8  # documents per pillar sent to the judge; 0 = every relevant document
 DEFAULT_JUDGE_BATCH_CHARS = 60_000  # evidence characters per judge call
@@ -48,12 +48,19 @@ class _Hit:
     doc: ExtractedDocument
     signal: str
     snippet: str
+    kind: str = "signal"  # signal | mention | gap | negative
+    gap: str = ""
+
+
+MAX_EVIDENCE = 8  # evidence rows kept per check (signals, mentions, negatives)
+MAX_GAP_EVIDENCE = 6  # stated weaknesses kept per check
+NEGATIVE_STATEMENT_CHARS = 200  # how far a negative statement reaches when looking for evidence beside it
 
 
 @lru_cache(maxsize=4096)
 def compile_signal(signal: str) -> re.Pattern[str]:
-    """The one signal convention used everywhere (checks, wave planning): a signal containing any of
-    `\\ [ ] ( ) . * + ? |` is a regular expression, anything else is a whole case-insensitive word or phrase."""
+    """The one signal convention used everywhere (checks, wave planning, gap phrases): a signal containing any
+    of `\\ [ ] ( ) . * + ? |` is a regular expression, anything else is a whole case-insensitive word or phrase."""
     return re.compile(signal if any(ch in signal for ch in r"\[]().*+?|") else r"\b" + re.escape(signal) + r"\b", re.I)
 
 
@@ -66,67 +73,234 @@ def _find(doc_text: str, signal: str, window: int = 80) -> str | None:
     return " ".join(doc_text[a:b].split())
 
 
+_TITLE_SEPARATORS = re.compile(r"[_\-./\\\\]+")
+
+
+def _title_words(name: str) -> str:
+    """The document's own name as words (`a/AM-NET-003_Firewall-Rule-Set.xlsx` -> `am net 003 firewall rule set`)."""
+    stem = name.rsplit("/", 1)[-1]
+    stem = stem.rsplit(".", 1)[0] if "." in stem else stem
+    return _TITLE_SEPARATORS.sub(" ", stem).lower()
+
+
+def is_home_document(check: CheckDef, doc: ExtractedDocument) -> bool:
+    """Does this document *describe* the kind of control the check asks about? True when the check names no
+    home classes, when one of the document's classes (primary or secondary, ING-10) is a home class, and
+    always for questionnaire answers (AGT-03), which are addressed to specific checks."""
+    if not check.doc_classes or doc.classification == DocClass.QUESTIONNAIRE:
+        return True
+    return any(c in check.doc_classes for c in doc.all_classes)
+
+
 def candidate_pool(check: CheckDef, docs: list[ExtractedDocument]) -> list[ExtractedDocument]:
-    """The documents a check is evaluated against: relevant ones of its `doc_classes`, or every relevant one
-    when the filter leaves nothing (classification is heuristic). Questionnaire answers (AGT-03) are addressed
-    to specific checks, so they are searched by every check regardless of its `doc_classes` filter."""
-    pool = [
-        d
-        for d in docs
-        if d.is_relevant
-        and (
-            not check.doc_classes or d.classification in check.doc_classes or d.classification == DocClass.QUESTIONNAIRE
-        )
-    ]
+    """The documents the LLM judge is offered for a check: its home documents, or every relevant one when
+    there is none (classification is heuristic and the judge reads meaning, not keywords)."""
+    pool = [d for d in docs if d.is_relevant and is_home_document(check, d)]
     if not any(d.classification != DocClass.QUESTIONNAIRE for d in pool):
         pool = [d for d in docs if d.is_relevant]
     return pool
 
 
+_SENTENCE_END = re.compile(r"[.!?](?=\s|$)|\n\s*\n")
+_CONTINUATION = re.compile(
+    r"\s*(however|but|except|exceptions?|although|though|yet|note|it|its|this|these|those|they|that|"
+    r"today|currently|in practice|so far|only|none|no)\b",
+    re.I,
+)
+
+
+def statement_span(text: str, start: int, end: int, window: int) -> tuple[int, int]:
+    """The statement around `text[start:end]`: the table row when the match sits in one (a line with cell
+    separators), otherwise the sentence, and never more than `window` characters either side. A weakness in the
+    next sentence or the next row belongs to whatever that sentence or row is about, not to this match."""
+    line_a = text.rfind("\n", 0, start) + 1
+    line_b = text.find("\n", end)
+    line_b = len(text) if line_b < 0 else line_b
+    line = text[line_a:line_b]
+    if "|" in line or "\t" in line or line.count(",") >= 3:  # a table row (XLSX, DOCX, Markdown, CSV)
+        return max(line_a, start - window), min(line_b, end + window)
+    lo, hi = max(0, start - window), min(len(text), end + window)
+    a = lo
+    for before in _SENTENCE_END.finditer(text, lo, start):
+        a = before.end()
+    m = _SENTENCE_END.search(text, end, hi)
+    b = m.start() + 1 if m else hi
+    # A following sentence that refers back ("However, it is not yet enforced at the plants.") is part of the
+    # statement; one that opens a new subject is not.
+    if m and _CONTINUATION.match(text, b, hi):
+        nxt = _SENTENCE_END.search(text, b + 1, hi)
+        b = nxt.start() + 1 if nxt else hi
+    return a, b
+
+
+def stated_gaps(check: CheckDef, doc: ExtractedDocument, gaps: GapLanguage) -> list[_Hit]:
+    """Weaknesses `doc` states next to the check's signals: a configured gap phrase in the same statement as a
+    signal occurrence (`statement_span`). One hit per (phrase, place); the snippet is the statement."""
+    if not gaps.phrases:
+        return []
+    phrases = [(p, compile_signal(p)) for p in gaps.phrases]
+    text, w = doc.text, gaps.window_chars
+    found: dict[tuple[str, int], _Hit] = {}
+    for signal in check.strong_signals + check.signals:
+        for n, m in enumerate(compile_signal(signal).finditer(text)):
+            if n >= gaps.max_occurrences_per_signal:
+                break
+            a, b = statement_span(text, m.start(), m.end(), w)
+            window = text[a:b]
+            for phrase, rx in phrases:
+                g = rx.search(window)
+                if g:
+                    key = (phrase, (a + g.start()) // w)
+                    found.setdefault(key, _Hit(doc, signal, " ".join(window.split()), "gap", phrase))
+    return list(found.values())
+
+
 def evaluate_check(
-    check: CheckDef, docs: list[ExtractedDocument], profile: Profile, include_snippets: bool
-) -> tuple[CheckStatus, float, list[Evidence], str]:
-    pool = candidate_pool(check, docs)
+    check: CheckDef,
+    docs: list[ExtractedDocument],
+    profile: Profile,
+    include_snippets: bool,
+    gaps: GapLanguage | None = None,
+) -> tuple[CheckStatus, float, list[Evidence], str, int]:
+    """(status, confidence, evidence, rationale, stated gap count) for one check, from the rules alone.
+
+    SCR-11 separates three things the first engine lumped together:
+    * **evidence**: signals in a *home* document, one that describes this kind of control;
+    * **mentions**: the same words in any other document (a VPN product in a licence sheet). By default a
+      check with mentions only stays NO EVIDENCE and becomes a discovery question (`rules.outside_home_docs`);
+    * **stated gaps**: a weakness the home documents state next to the signals ("review overdue", "without
+      MFA"). A check that would PASS is held at PARTIAL (`rules.stated_gap_min_hits`) and the gaps are listed.
+    An explicit negative statement anywhere still means FAIL."""
+    rules = profile.rules
     hits: list[_Hit] = []
-    strong = False
-    negative = False
-    for d in pool:
+    gap_hits: list[_Hit] = []
+    strong = negative = strong_beside = False
+    beside_negative: set[str] = set()  # signals left in documents that also carry a negative statement
+    clean_home_docs: list[ExtractedDocument] = []  # home documents without a negative statement
+    relevant = [d for d in docs if d.is_relevant]
+    # Does the pack hold any document of the kind that describes this control (answers aside)?
+    pack_has_home = any(is_home_document(check, d) for d in relevant if d.classification != DocClass.QUESTIONNAIRE)
+    outside = rules.outside_home_docs if pack_has_home else rules.without_home_docs
+    for d in relevant:
+        home = is_home_document(check, d)
+        kind = "signal" if home else "mention"
+        doc_negative = False
         for s in check.negative_signals:
             snip = _find(d.text, s)
             if snip:
-                negative = True
-                hits.append(_Hit(d, f"NEGATIVE:{s}", snip))
+                negative = doc_negative = True
+                hits.append(_Hit(d, f"NEGATIVE:{s}", snip, "negative"))
+        if doc_negative and home:
+            # What is left once the statements carrying a negative are taken out: "the VPC is a flat network:
+            # one subnet per region" must not count "VPC" and "subnet" as evidence of segmentation.
+            rest = d.text
+            for s in check.negative_signals:
+                for m in reversed(list(compile_signal(s).finditer(rest))):
+                    a, b = statement_span(rest, m.start(), m.end(), NEGATIVE_STATEMENT_CHARS)
+                    rest = rest[:a] + " " + rest[b:]
+            beside_negative.update(s for s in check.strong_signals + check.signals if compile_signal(s).search(rest))
+            strong_beside = strong_beside or any(compile_signal(s).search(rest) for s in check.strong_signals)
+        elif home:
+            clean_home_docs.append(d)
         for s in check.strong_signals:
             snip = _find(d.text, s)
             if snip:
-                strong = True
-                hits.append(_Hit(d, s, snip))
+                strong = strong or home or outside == "full"
+                hits.append(_Hit(d, s, snip, kind))
+        title = _title_words(d.ref.name) if home else ""
         for s in check.signals:
             snip = _find(d.text, s)
             if snip:
-                hits.append(_Hit(d, s, snip))
-    distinct = {h.signal for h in hits if not h.signal.startswith("NEGATIVE:")}
-    evidence = [
-        Evidence(
-            doc_id=h.doc.ref.id,
-            doc_name=h.doc.ref.name,
-            snippet=h.snippet if include_snippets else "",
-            signal=h.signal,
+                hits.append(_Hit(d, s, snip, kind))
+            if title and compile_signal(s).search(title):
+                # the document is *about* this control (its title names a signal): as good as a strong signal
+                strong = True
+                if not snip:
+                    hits.append(_Hit(d, s, "", kind))
+        if home and gaps is not None and rules.stated_gap_min_hits > 0:
+            gap_hits.extend(stated_gaps(check, d, gaps))
+    hits.sort(key=lambda h: {"negative": 0, "signal": 1, "mention": 2}[h.kind])  # stable: document order within a kind
+    home_signals = {h.signal for h in hits if h.kind == "signal"}
+    mentions = {h.signal for h in hits if h.kind == "mention"}
+    counted = home_signals | mentions if outside == "full" else home_signals
+
+    def _evidence(rows: list[_Hit]) -> list[Evidence]:
+        return [
+            Evidence(
+                doc_id=h.doc.ref.id,
+                doc_name=h.doc.ref.name,
+                snippet=h.snippet if include_snippets else "",
+                signal=h.signal,
+                kind=h.kind,  # type: ignore[arg-type]
+                gap=h.gap,
+            )
+            for h in rows
+        ]
+
+    evidence = _evidence(hits[:MAX_EVIDENCE])
+    n_docs = len({h.doc.ref.id for h in hits if h.kind != "mention" or outside == "full"})
+    passes = strong or len(counted) >= rules.met_min_signals
+    if negative and rules.negative_overrides:
+        # Evidence that survives the negative statement: signals in home documents that do not carry one, plus
+        # what is left of the documents that do once the statement itself is removed.
+        clean_ids = {d.ref.id for d in clean_home_docs}
+        solid = beside_negative | {h.signal for h in hits if h.kind == "signal" and h.doc.ref.id in clean_ids}
+        solid_strong = strong_beside or any(
+            h.signal in check.strong_signals for h in hits if h.kind == "signal" and h.doc.ref.id in clean_ids
         )
-        for h in hits[:8]
-    ]
-    if negative and profile.rules.negative_overrides:
-        return CheckStatus.NOT_MET, 0.6, evidence, "Explicit negative statement found in evidence."
-    if strong or len(distinct) >= profile.rules.met_min_signals:
+        if (solid_strong or len(solid) >= rules.met_min_signals) and rules.negative_with_evidence == "partial":
+            return (
+                CheckStatus.PARTIAL,
+                0.55,
+                evidence + _evidence(gap_hits[:MAX_GAP_EVIDENCE]),
+                f"Control described ({len(counted)} signal(s) in {n_docs} document(s)), but the documents also "
+                "state explicitly that it is absent somewhere; see section 3a.",
+                len(gap_hits) + sum(1 for h in hits if h.kind == "negative"),
+            )
+        return CheckStatus.NOT_MET, 0.6, evidence, "Explicit negative statement found in evidence.", 0
+    if passes:
+        if check.asks_for == "control" and gap_hits and len(gap_hits) >= rules.stated_gap_min_hits:
+            gap_docs = len({h.doc.ref.id for h in gap_hits})
+            return (
+                CheckStatus.PARTIAL,
+                0.55,
+                evidence + _evidence(gap_hits[:MAX_GAP_EVIDENCE]),
+                f"Control described ({len(counted)} signal(s) in {n_docs} document(s)), but the documents state "
+                f"{len(gap_hits)} weakness(es) next to it in {gap_docs} document(s); see section 3a.",
+                len(gap_hits),
+            )
         return (
             CheckStatus.MET,
             0.7,
-            evidence,
-            f"{len(distinct)} distinct signal(s) found across {len({h.doc.ref.id for h in hits})} document(s).",
+            evidence + _evidence(gap_hits[:MAX_GAP_EVIDENCE]),
+            f"{len(counted)} distinct signal(s) found across {n_docs} document(s).",
+            len(gap_hits),
         )
-    if distinct:
-        return CheckStatus.PARTIAL, 0.5, evidence, "Weak evidence: a single signal was found."
-    return CheckStatus.UNKNOWN, 0.3, [], "No evidence found in the supplied documents."
+    if counted:
+        return (
+            CheckStatus.PARTIAL,
+            0.5,
+            evidence + _evidence(gap_hits[:MAX_GAP_EVIDENCE]),
+            "Weak evidence: a single signal was found.",
+            len(gap_hits),
+        )
+    if mentions:
+        n_mention_docs = len({h.doc.ref.id for h in hits if h.kind == "mention"})
+        expected = ", ".join(check.doc_classes)
+        if not pack_has_home:
+            why = (
+                f"No document of the expected kind ({expected}) was supplied; found in {n_mention_docs} other "
+                "document(s) only, which is weak evidence."
+            )
+        else:
+            why = (
+                f"Mentioned in {n_mention_docs} document(s) that do not describe this control "
+                f"(expected: {expected}); a mention is not evidence."
+            )
+        if outside == "partial":
+            return CheckStatus.PARTIAL, 0.4, evidence, why, 0
+        return CheckStatus.UNKNOWN, 0.3, evidence, why, 0
+    return CheckStatus.UNKNOWN, 0.3, [], "No evidence found in the supplied documents.", 0
 
 
 class JudgeVerdict(BaseModel):
@@ -285,12 +459,13 @@ def score_domain(
     include_snippets: bool = False,
     judge_max_docs: int = DEFAULT_JUDGE_MAX_DOCS,
     judge_batch_chars: int = DEFAULT_JUDGE_BATCH_CHARS,
+    gaps: GapLanguage | None = None,
 ) -> DomainScore:
     pillars: list[PillarScore] = []
     for p in domain.pillars:
         results: list[CheckResult] = []
         for c in p.checks:
-            status, conf, evidence, why = evaluate_check(c, docs, profile, include_snippets)
+            status, conf, evidence, why, n_gaps = evaluate_check(c, docs, profile, include_snippets, gaps)
             results.append(
                 CheckResult(
                     check_id=c.id,
@@ -304,6 +479,7 @@ def score_domain(
                     evidence=evidence,
                     rationale=why,
                     ccm_controls=c.ccm,
+                    stated_gaps=n_gaps,
                 )
             )
         if llm is not None:

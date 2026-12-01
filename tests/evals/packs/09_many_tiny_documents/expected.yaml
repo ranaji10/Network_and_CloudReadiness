@@ -12,15 +12,15 @@ checks:
   CR-CMP-01: met
   AI-INT-03: met
 rules:
-  overall_score: 71.8
-  overall_coverage: 75.3
+  overall_score: 69.9
+  overall_coverage: 72.8
   domains:
     network_security:
       score: 97.5
       coverage: 100.0
     cloud_readiness:
-      score: 68.1
+      score: 66.4
       coverage: 68.0
     agentic_ai_readiness:
-      score: 35.7
-      coverage: 46.2
+      score: 30.8
+      coverage: 36.2

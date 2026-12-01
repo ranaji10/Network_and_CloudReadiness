@@ -14,24 +14,24 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 | FND | Foundation | 0 | 0 | 0 | 8 | 8 |
 | GRD | Guardrails | 5 | 1 | 0 | 6 | 12 |
 | INF | Infrastructure | 3 | 1 | 0 | 7 | 11 |
-| ING | Ingestion | 3 | 1 | 0 | 7 | 11 |
+| ING | Ingestion | 3 | 0 | 0 | 8 | 11 |
 | LLM | Model providers | 2 | 1 | 0 | 4 | 7 |
 | MIG | Portability and migration | 3 | 0 | 0 | 2 | 5 |
-| REC | Recommendations | 1 | 1 | 0 | 6 | 8 |
-| SCR | Scoring | 2 | 2 | 0 | 7 | 11 |
-| **All** | | 22 | 7 | 0 | 64 | 93 |
+| REC | Recommendations | 1 | 0 | 0 | 7 | 8 |
+| SCR | Scoring | 2 | 0 | 0 | 9 | 11 |
+| **All** | | 22 | 3 | 0 | 68 | 93 |
 
 ## By phase
 
-### Phase 6: Validity gate (do first) (0/7 done)
+### Phase 6: Validity gate (do first) (4/7 done)
 
-- `in_progress` **ING-10** Classifier weighs the document title and headings above body keywords (claude-code)
+- `done` **ING-10** Classifier weighs the document title and headings above body keywords (claude-code)
 - `todo` **LLM-02** Anthropic adapter verified end to end
 - `in_progress` **LLM-07** Provider comparison (Gemini vs Claude) against the answer key (claude-code)
-- `in_progress` **REC-07** Wave planner reads tabular inventory rows only and never prints document text (claude-code)
+- `done` **REC-07** Wave planner reads tabular inventory rows only and never prints document text (claude-code)
 - `todo` **SCR-04** Tune signals against three anonymised real document packs
-- `in_progress` **SCR-10** Realistic-pack answer key and validity eval (claude-code)
-- `in_progress` **SCR-11** Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps) (claude-code)
+- `done` **SCR-10** Realistic-pack answer key and validity eval (claude-code)
+- `done` **SCR-11** Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps) (claude-code)
 
 ### Phase 7: Client-ready security (do second) (1/10 done)
 
@@ -250,7 +250,7 @@ Owner hint: sources and extraction; touches src/readiness/adapters/sources and s
 | ING-07 | Optional LLM classifier behind READINESS_USE_LLM_CLASSIFIER | done | 1 | claude-code | claude/trusting-keller-qe5w65 | LLM-01 | classification confidence improves on the evaluation set; falls back to keywords |
 | ING-08 | OCR for scanned PDFs and images | done | 4 | claude-code | claude/nifty-mendel-lcqzeb | ING-02 | scanned PDF in fixtures yields text; optional dependency |
 | ING-09 | PPTX and legacy DOC/XLS extraction | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | ING-02 | slides and legacy Office files produce text |
-| ING-10 | Classifier weighs the document title and headings above body keywords | in_progress | 6 | claude-code | claude/festive-mayer-h8sisu | ING-03 | firewall rule set classed network, DR plan backup_dr, utilisation export inventory on the realistic pack; pinned in the eval |
+| ING-10 | Classifier weighs the document title and headings above body keywords | done | 6 | claude-code | claude/festive-mayer-h8sisu | ING-03 | firewall rule set classed network, DR plan backup_dr, utilisation export inventory on the realistic pack; pinned in the eval |
 | ING-11 | SharePoint / OneDrive source (read-only, client-granted) | todo | 2 |  |  | ING-01 | sharepoint://site/library assessed with a read-only app grant; scheme added to the allow-list and the ADR |
 
 ### LLM: Model providers
@@ -291,7 +291,7 @@ Owner hint: config/recommendations and src/readiness/recommend
 | REC-04 | Rough cost bands per option | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | REC-03 | low/medium/high monthly cost band shown in the report |
 | REC-05 | Migration wave planning (quick wins, core, legacy) from inventory documents | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | ING-07 | gcp_migration report has a wave table derived from classified inventory |
 | REC-06 | Recommendation de-duplication across checks sharing a product | done | 4 | claude-code | claude/nifty-mendel-lcqzeb | REC-01 | one action per product family with the checks it closes listed |
-| REC-07 | Wave planner reads tabular inventory rows only and never prints document text | in_progress | 6 | claude-code | claude/festive-mayer-h8sisu | REC-05 | prose lines are not systems; system count on the realistic pack is within 10% of the CMDB export; a share-safe report contains no row text |
+| REC-07 | Wave planner reads tabular inventory rows only and never prints document text | done | 6 | claude-code | claude/festive-mayer-h8sisu | REC-05 | prose lines are not systems; system count on the realistic pack is within 10% of the CMDB export; a share-safe report contains no row text |
 | REC-08 | Requested-document checklist (which expected documents are missing from the pack) | todo | 4 |  |  | ING-10 | report lists the document types each profile expects and marks the ones not found |
 
 ### SCR: Scoring
@@ -309,5 +309,5 @@ Owner hint: config/scoring, config/profiles, src/readiness/scoring
 | SCR-07 | LLM judge hook with confidence-gated override | done | 0 |  |  | SCR-03 | llm_refine overrides only above llm_override_min_confidence; tested with mock |
 | SCR-08 | Per-check signal weights and regex signals documented in config README | done | 1 | claude-code | claude/trusting-keller-qe5w65 | SCR-03 | config/README.md explains every field with an example |
 | SCR-09 | Industry profiles (healthcare, finance, public sector) | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | SCR-02 | three new profiles with domain weights and compliance emphasis |
-| SCR-10 | Realistic-pack answer key and validity eval | in_progress | 6 | claude-code | claude/festive-mayer-h8sisu | SCR-03 | expected verdict per check for a realistic 45-document pack, written independently of the tool; agreement with the key reported per run and a floor enforced in CI |
-| SCR-11 | Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps) | in_progress | 6 | claude-code | claude/festive-mayer-h8sisu | SCR-10 | a product name in a licence sheet no longer passes a check; a weakness the documents state lowers the verdict and is listed in the report; agreement with the SCR-10 key improves |
+| SCR-10 | Realistic-pack answer key and validity eval | done | 6 | claude-code | claude/festive-mayer-h8sisu | SCR-03 | expected verdict per check for a realistic 45-document pack, written independently of the tool; agreement with the key reported per run and a floor enforced in CI |
+| SCR-11 | Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps) | done | 6 | claude-code | claude/festive-mayer-h8sisu | SCR-10 | a product name in a licence sheet no longer passes a check; a weakness the documents state lowers the verdict and is listed in the report; agreement with the SCR-10 key improves |

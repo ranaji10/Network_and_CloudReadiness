@@ -18,15 +18,15 @@ checks:
   CR-CMP-02: met
   CR-SEC-03: met
 rules:
-  overall_score: 67.5
-  overall_coverage: 71.2
+  overall_score: 65.4
+  overall_coverage: 68.1
   domains:
     network_security:
       score: 84.9
       coverage: 84.2
     cloud_readiness:
-      score: 80.4
-      coverage: 85.0
+      score: 74.4
+      coverage: 76.0
     agentic_ai_readiness:
       score: 21.7
       coverage: 31.2

@@ -11,15 +11,15 @@ checks:
   AI-GOV-02: unknown
   AI-GOV-04: unknown
 rules:
-  overall_score: 33.6
-  overall_coverage: 49.2
+  overall_score: 32.1
+  overall_coverage: 47.4
   domains:
     network_security:
       score: 42.8
       coverage: 62.9
     cloud_readiness:
-      score: 16.9
-      coverage: 24.0
+      score: 14.0
+      coverage: 19.0
     agentic_ai_readiness:
-      score: 42.3
+      score: 40.5
       coverage: 62.5

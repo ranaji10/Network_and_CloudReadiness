@@ -19,7 +19,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from readiness.models import AssessmentReport, CheckResult, CheckStatus
-from readiness.report.markdown import COST_BAND_LEGEND
+from readiness.report.markdown import COST_BAND_LEGEND, SCORING_METHOD, stated_weaknesses
 
 if TYPE_CHECKING:
     from fpdf import FPDF
@@ -198,13 +198,7 @@ def render_pdf(report: AssessmentReport) -> bytes:
             f"Evidence coverage meets the {hc:.0f}% confidence threshold; the posture scores can be used for planning."
         )
     doc.heading("How the score is calculated", 3)
-    doc.para(
-        "Each area is made of weighted pillars; each pillar is a set of checks with points. A check is PASS when two "
-        "or more independent signals (or one strong signal) are found, PARTIAL on a single weak signal, FAIL when the "
-        "documents state the control is absent, and NO EVIDENCE otherwise. Posture = earned points / available "
-        "points, weighted. Coverage = share of checks with any evidence, weighted. Checks map to CSA Cloud Controls "
-        "Matrix v4.1 controls where applicable."
-    )
+    doc.para(SCORING_METHOD)
 
     # 2. Documents reviewed
     doc.heading("2. Documents reviewed", 2)
@@ -240,6 +234,24 @@ def render_pdf(report: AssessmentReport) -> bytes:
                 (30, 13, 9, 14, 34),
                 ("L", "L", "R", "L", "L"),
             )
+
+    # 3a. Weaknesses the documents state (SCR-11)
+    doc.heading("3a. Weaknesses the documents state", 3)
+    weak = stated_weaknesses(report)
+    if not weak:
+        doc.para("None found next to the controls assessed.")
+    else:
+        doc.para(
+            "Places where a document that describes a control also says something is late, missing, excepted or "
+            "not working. Each one holds its check at PARTIAL (register and inventory checks excepted) until an "
+            "analyst has read it. The phrase shown is the configured wording that matched."
+        )
+        doc.table(
+            ["Check", "Document", "Stated as", "Text"],
+            [[f"{cid} {title}", alias.get(name, name), how, snippet[:200]] for cid, title, name, how, snippet in weak],
+            (28, 24, 20, 28),
+            ("L", "L", "L", "L"),
+        )
 
     # 4. Recommendations
     doc.heading("4. Recommendations", 2)

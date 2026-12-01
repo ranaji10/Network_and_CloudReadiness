@@ -25,6 +25,9 @@ test: ## Run the test suite
 evals: ## Score the 20 synthetic evaluation packs (tests/evals) and fail on drift beyond tolerance
 	$(UV) run pytest -q tests/evals
 
+eval-realistic: ## Agreement with the answer key of the realistic pack: make eval-realistic PACK=<folder> [JUDGE=1]
+	$(UV) run python scripts/eval_answer_key.py --pack "$(PACK)" -v $(if $(JUDGE),--judge,)
+
 evals-refresh: ## Re-pin tests/evals/packs/*/expected.yaml after an intended scoring change (review the diff!)
 	$(UV) run python tests/evals/generate_expected.py --write
 
@@ -90,4 +93,4 @@ tf-plan-all: ## terraform plan for every environment that has a tfvars file (re-
 	  else echo "== $$e: no envs/$$e.tfvars, skipped =="; fi; \
 	done
 
-.PHONY: help setup lint fmt test evals evals-refresh policy secrets-scan check tracker tracker-issues catalog demo serve docker-build docker-run tf-init tf-validate tf-plan tf-apply tf-plan-all
+.PHONY: help setup lint fmt test evals eval-realistic evals-refresh policy secrets-scan check tracker tracker-issues catalog demo serve docker-build docker-run tf-init tf-validate tf-plan tf-apply tf-plan-all
