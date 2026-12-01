@@ -94,13 +94,13 @@ stories:
     notes: "API refuses file sources outside READINESS_API_FILE_ROOTS (empty by default) and the deployment's own buckets; the workspace is never a source on any surface; ids validated; errors carry no server paths. .env.example could not be edited from the agent session: add READINESS_API_FILE_ROOTS=[] there by hand"
   - id: GRD-11
     title: System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters)
-    status: in_progress
+    status: done
     phase: 7
     owner: claude-code
     branch: claude/festive-mayer-h8sisu
     depends_on: [DOC-07]
     acceptance: "os.system, os.popen, importlib.import_module, __import__ and HTTP client imports under src/readiness outside adapters fail make check"
-    notes: ""
+    notes: "scripts/check_no_system_access.py parses the source with ast: imports anywhere (functions, multi-line, aliases), os shell-outs and spawns, eval/exec/__import__, import_module of a computed or forbidden name, and HTTP clients outside src/readiness/adapters. Stops accidents, not a determined author; documented as such"
   - id: GRD-12
     title: Independent security review before the first client
     status: todo

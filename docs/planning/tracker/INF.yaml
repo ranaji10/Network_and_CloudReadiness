@@ -94,10 +94,10 @@ stories:
     notes: "second distribution channel next to Artifact Registry; account-neutral via github.repository"
   - id: INF-11
     title: Dependency-bump safety net in CI (all extras, real-format extraction regression)
-    status: in_progress
+    status: done
     phase: 7
     owner: claude-code
     branch: claude/festive-mayer-h8sisu
     depends_on: [INF-09]
     acceptance: "a CI job installs every extra, type-checks the adapters against the real SDKs and extracts real PDF, DOCX, XLSX and PPTX files with pinned results; required for Dependabot auto-merge"
-    notes: ""
+    notes: "GitHub Actions job extras (every extra installed, mypy against the real SDKs, whole suite with READINESS_REQUIRE_EXTRAS=1 so nothing skips), tests/test_extraction_regression.py with pinned results for eight real-format fixtures, docker smoke test uploads seven formats; make check-extras locally. Three latent type errors in adapters fixed. TO DO by the repo owner: add extras to the required status checks of the main ruleset (BRANCHING.md). Cloud Build is unchanged (core gate only). pypdf 7.2.0 (PR 35) verified: suite green, 13 of 14 realistic PDFs byte-identical text, one differs by one character"

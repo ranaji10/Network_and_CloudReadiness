@@ -12,14 +12,14 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 | API | API and UI | 2 | 0 | 0 | 6 | 8 |
 | DOC | Docs and governance | 0 | 0 | 0 | 7 | 7 |
 | FND | Foundation | 0 | 0 | 0 | 8 | 8 |
-| GRD | Guardrails | 5 | 1 | 0 | 6 | 12 |
-| INF | Infrastructure | 3 | 1 | 0 | 7 | 11 |
+| GRD | Guardrails | 5 | 0 | 0 | 7 | 12 |
+| INF | Infrastructure | 3 | 0 | 0 | 8 | 11 |
 | ING | Ingestion | 3 | 0 | 0 | 8 | 11 |
 | LLM | Model providers | 2 | 1 | 0 | 4 | 7 |
 | MIG | Portability and migration | 3 | 0 | 0 | 2 | 5 |
 | REC | Recommendations | 1 | 0 | 0 | 7 | 8 |
 | SCR | Scoring | 2 | 0 | 0 | 9 | 11 |
-| **All** | | 22 | 3 | 0 | 68 | 93 |
+| **All** | | 22 | 1 | 0 | 70 | 93 |
 
 ## By phase
 
@@ -33,18 +33,18 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `done` **SCR-10** Realistic-pack answer key and validity eval (claude-code)
 - `done` **SCR-11** Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps) (claude-code)
 
-### Phase 7: Client-ready security (do second) (1/10 done)
+### Phase 7: Client-ready security (do second) (3/10 done)
 
 - `todo` **GRD-04** Review redaction output on a real document pack before enabling egress
 - `todo` **GRD-05** Optional Presidio-based PII detection
 - `todo` **GRD-06** Egress perimeter (VPC Service Controls or equivalent) around the runtime
 - `todo` **GRD-07** Tool assesses itself with security_only profile above grade B
 - `done` **GRD-10** API requests cannot read server-local paths or another tenant's data through source_uri (claude-code)
-- `in_progress` **GRD-11** System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) (claude-code)
+- `done` **GRD-11** System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) (claude-code)
 - `todo` **GRD-12** Independent security review before the first client
 - `todo` **INF-04** IAP in front of Cloud Run
 - `todo` **INF-08** Monitoring, alerting and uptime check for the API
-- `in_progress` **INF-11** Dependency-bump safety net in CI (all extras, real-format extraction regression) (claude-code)
+- `done` **INF-11** Dependency-bump safety net in CI (all extras, real-format extraction regression) (claude-code)
 
 ### Phase 0: Foundation (27/27 done)
 
@@ -214,7 +214,7 @@ Owner hint: src/readiness/guardrails, config/redaction.yaml, docs/security
 | GRD-08 | Secret scanning in CI and pre-commit (gitleaks) | done | 0 |  |  |  | .gitleaks.toml, pre-commit hook and cloudbuild step |
 | GRD-09 | Report redaction review step before sharing outside the tenant | done | 2 | claude-code | claude/nifty-mendel-lcqzeb | GRD-01 | API flag to render a share-safe report with mask mode and no document names |
 | GRD-10 | API requests cannot read server-local paths or another tenant's data through source_uri | done | 7 | claude-code | claude/festive-mayer-h8sisu | API-02 | POST /assessments and /jobs refuse file sources and the deployment's own buckets unless the operator allows a root; cross-tenant test in test_api.py |
-| GRD-11 | System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) | in_progress | 7 | claude-code | claude/festive-mayer-h8sisu | DOC-07 | os.system, os.popen, importlib.import_module, __import__ and HTTP client imports under src/readiness outside adapters fail make check |
+| GRD-11 | System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) | done | 7 | claude-code | claude/festive-mayer-h8sisu | DOC-07 | os.system, os.popen, importlib.import_module, __import__ and HTTP client imports under src/readiness outside adapters fail make check |
 | GRD-12 | Independent security review before the first client | todo | 7 |  |  | GRD-10, INF-04 | external reviewer tests the hosted API (authn, tenant isolation, upload parsing); findings closed or accepted in an ADR |
 
 ### INF: Infrastructure
@@ -233,7 +233,7 @@ Owner hint: infra/, Dockerfile, cloudbuild.yaml, Makefile
 | INF-08 | Monitoring, alerting and uptime check for the API | todo | 7 |  |  | INF-03 | alert on 5xx rate and latency; uptime check on /healthz |
 | INF-09 | GitHub Actions mirror of the quality gate | done | 0 |  |  | INF-01 | .github/workflows/ci.yml runs lint, tests, policy checks |
 | INF-10 | Publish the container image to GHCR on release tags | done | 1 | claude-code | claude/trusting-keller-qe5w65 | INF-09 | ghcr.io/<owner>/readiness:<tag> pullable after pushing a v* tag |
-| INF-11 | Dependency-bump safety net in CI (all extras, real-format extraction regression) | in_progress | 7 | claude-code | claude/festive-mayer-h8sisu | INF-09 | a CI job installs every extra, type-checks the adapters against the real SDKs and extracts real PDF, DOCX, XLSX and PPTX files with pinned results; required for Dependabot auto-merge |
+| INF-11 | Dependency-bump safety net in CI (all extras, real-format extraction regression) | done | 7 | claude-code | claude/festive-mayer-h8sisu | INF-09 | a CI job installs every extra, type-checks the adapters against the real SDKs and extracts real PDF, DOCX, XLSX and PPTX files with pinned results; required for Dependabot auto-merge |
 
 ### ING: Ingestion
 

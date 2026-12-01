@@ -1,0 +1,90 @@
+{
+ "evals/packs/10_mixed_formats/docs/access_policy.docx": {
+  "words": 77,
+  "ocr_pages": 0,
+  "error": null,
+  "phrases": [
+   "Saffron Comet Retail -",
+   "in place (PAM vault)",
+   "role-based access; access review",
+   "the board; incident response"
+  ]
+ },
+ "evals/packs/10_mixed_formats/docs/licences.xlsx": {
+  "words": 82,
+  "ocr_pages": 0,
+  "error": null,
+  "phrases": [
+   "## sheet: licences product",
+   "SQL Server | enterprise",
+   "| 0 | 60000",
+   "| SYNTHETIC licence inventory;"
+  ]
+ },
+ "fixtures/synthetic_office/asset_inventory.xls": {
+  "words": 51,
+  "ocr_pages": 0,
+  "error": null,
+  "phrases": [
+   "## sheet: Servers Hostname",
+   "64 | RHEL 9",
+   "server | 4 |",
+   "| 1 | 4"
+  ]
+ },
+ "fixtures/synthetic_office/backup_standard.doc": {
+  "words": 38,
+  "ocr_pages": 0,
+  "error": null,
+  "phrases": [
+   "Acme Widgets backup and",
+   "Daily backups are encrypted",
+   "hours for tier-1 systems.",
+   "run every quarter; RPO"
+  ]
+ },
+ "fixtures/synthetic_office/segmentation_roadmap.pptx": {
+  "words": 54,
+  "ocr_pages": 0,
+  "error": null,
+  "phrases": [
+   "## slide 1 Acme",
+   "## slide 2 Segment",
+   "VLAN per environment; VPN",
+   "| 192.0.2.0/24 | SecOps"
+  ]
+ },
+ "fixtures/synthetic_pdf/network_standard.pdf": {
+  "words": 160,
+  "ocr_pages": 0,
+  "error": null,
+  "phrases": [
+   "Acme Widgets Network Standard",
+   "The network is divided",
+   "by the security owner.",
+   "domain controller logs are"
+  ]
+ },
+ "fixtures/synthetic_scanned/backup_standard_scanned.pdf": {
+  "words": 67,
+  "ocr_pages": 2,
+  "error": null,
+  "phrases": [
+   "Acme Widgets backup and",
+   "Restore tests run quarterly",
+   "access requires multi-factor authentication.",
+   "hours. Network segmentation note"
+  ]
+ },
+ "fixtures/synthetic_scanned/firewall_change_notice.png": {
+  "words": 24,
+  "ocr_pages": 1,
+  "error": null,
+  "phrases": [
+   "Acme Widgets firewall change",
+   "a peer review. Intrusion",
+   "rule changes require a",
+   "to the SOC mailbox."
+  ]
+ }
+}

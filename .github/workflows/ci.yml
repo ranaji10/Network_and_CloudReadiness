@@ -30,6 +30,26 @@ jobs:
       - run: uv run python scripts/render_tracker.py --check
       - run: uv run python scripts/export_openapi.py --check
 
+  # INF-11: the dependency-bump safety net. `quality` installs the core only, so the provider SDKs, the Office
+  # and OCR parsers and the PDF writer were never imported, type-checked or run in CI. This job installs every
+  # extra, type-checks the adapters against the real SDKs and runs the whole suite with nothing allowed to skip,
+  # including tests/test_extraction_regression.py (real PDF, DOCX, XLSX, PPTX, XLS, DOC and scanned files with
+  # pinned results). Make it a required check on `main` so Dependabot auto-merge waits for it.
+  extras:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends tesseract-ocr tesseract-ocr-eng
+      - run: uv sync --frozen --group dev --extra all
+      - run: uv run mypy
+      - run: uv run pytest -q
+        env:
+          READINESS_REQUIRE_EXTRAS: "1"
+
   secrets:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -63,4 +83,14 @@ jobs:
           curl -sf localhost:8080/healthz
           curl -sf -F "files=@tests/fixtures/synthetic_acme/security_policy.md" \
             "localhost:8080/assessments/upload?profile=security_only" | head -c 400
+          # Every parser the image ships, on real files (INF-11): no extraction warning may come back.
+          curl -sf -F "files=@tests/fixtures/synthetic_pdf/network_standard.pdf" \
+            -F "files=@tests/fixtures/synthetic_office/segmentation_roadmap.pptx" \
+            -F "files=@tests/fixtures/synthetic_office/asset_inventory.xls" \
+            -F "files=@tests/fixtures/synthetic_office/backup_standard.doc" \
+            -F "files=@tests/fixtures/synthetic_scanned/backup_standard_scanned.pdf" \
+            -F "files=@tests/evals/packs/10_mixed_formats/docs/access_policy.docx" \
+            -F "files=@tests/evals/packs/10_mixed_formats/docs/licences.xlsx" \
+            "localhost:8080/assessments/upload?profile=security_only" > /tmp/formats.json
+          python3 -c "import json; r=json.load(open('/tmp/formats.json')); assert len(r['documents']) == 7 and not r['warnings'], r['warnings']"
           docker rm -f readiness

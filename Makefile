@@ -25,6 +25,11 @@ test: ## Run the test suite
 evals: ## Score the 20 synthetic evaluation packs (tests/evals) and fail on drift beyond tolerance
 	$(UV) run pytest -q tests/evals
 
+check-extras: ## Type-check and test with every optional extra installed (the CI `extras` job; INF-11)
+	$(UV) sync --frozen --group dev --extra all
+	$(UV) run mypy
+	READINESS_REQUIRE_EXTRAS=1 $(UV) run pytest -q
+
 eval-realistic: ## Agreement with the answer key of the realistic pack: make eval-realistic PACK=<folder> [JUDGE=1]
 	$(UV) run python scripts/eval_answer_key.py --pack "$(PACK)" -v $(if $(JUDGE),--judge,)
 
@@ -93,4 +98,4 @@ tf-plan-all: ## terraform plan for every environment that has a tfvars file (re-
 	  else echo "== $$e: no envs/$$e.tfvars, skipped =="; fi; \
 	done
 
-.PHONY: help setup lint fmt test evals eval-realistic evals-refresh policy secrets-scan check tracker tracker-issues catalog demo serve docker-build docker-run tf-init tf-validate tf-plan tf-apply tf-plan-all
+.PHONY: help setup lint fmt test check-extras evals eval-realistic evals-refresh policy secrets-scan check tracker tracker-issues catalog demo serve docker-build docker-run tf-init tf-validate tf-plan tf-apply tf-plan-all

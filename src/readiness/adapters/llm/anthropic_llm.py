@@ -39,7 +39,7 @@ class AnthropicLLM:
         self.prompt_caching = prompt_caching
         self.last_usage: LLMUsage | None = None
 
-    def _system_param(self, system: str) -> str | list[dict[str, Any]]:
+    def _system_param(self, system: str) -> Any:  # str | list[TextBlockParam]; the SDK types are imported lazily
         if not self.prompt_caching:
             return system
         return [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}]

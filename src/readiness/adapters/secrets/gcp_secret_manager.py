@@ -9,7 +9,7 @@ class GCPSecretManagerStore:
     name = "gcp-secret-manager"
 
     def __init__(self, project: str):
-        from google.cloud import secretmanager
+        from google.cloud import secretmanager  # type: ignore[attr-defined]  # namespace package, resolved at runtime
 
         self._client = secretmanager.SecretManagerServiceClient()
         self.project = project
