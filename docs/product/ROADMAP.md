@@ -53,7 +53,7 @@ Goal: the hosted tool can be handed to a client's security team for review.
 | REC-07 (above) share-safe report carries no document text | found on 2026-12-01 |
 | GRD-11 system-access check parses the code | the import-line check missed `os.system`, dynamic imports and HTTP clients |
 | INF-11 dependency-bump safety net | a dependency update must not change what the tool reads from a document |
-| GRD-04, GRD-05 redaction reviewed; names of people and organisations covered | regex rules do not catch names; required before any real model sees client text |
+| GRD-04, GRD-05, GRD-13 redaction reviewed; names of people, organisations, sites and hosts covered | regex rules do not catch names: the rehearsal on the fictional pack left the company name in 642 places. Required before any real model sees client text |
 | INF-04 IAP, GRD-06 egress perimeter, INF-08 monitoring | no public endpoint, no unexpected egress, and somebody is told when it breaks |
 | GRD-12 independent security review, GRD-07 self-assessment | outside eyes before the first client |
 

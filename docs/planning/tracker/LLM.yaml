@@ -64,4 +64,4 @@ stories:
     branch: claude/festive-mayer-h8sisu
     depends_on: [SCR-10, LLM-02]
     acceptance: "same pack, same prompts: agreement with the SCR-10 key, cost and latency per provider; default chosen in an ADR"
-    notes: ""
+    notes: "harness ready: scripts/eval_answer_key.py --judge reports agreement with the SCR-10 key, calls, tokens, cost and seconds per run; docs/runbooks/COMPARE_JUDGES.md. Judge prompt now carries the assessor rubric and long documents are sent as signal-centred excerpts instead of their first characters. NOT RUN YET: needs a Gemini and a Claude API key from the product owner; the ADR follows the runs"

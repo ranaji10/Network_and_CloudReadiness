@@ -315,11 +315,87 @@ class JudgeBatch(BaseModel):
     verdicts: list[JudgeVerdict]
 
 
+# The rubric is the one the human answer key was written to (tests/evals/realistic/README.md), so a judge is
+# measured against the standard it was given (LLM-07). Static text: part of the cacheable prompt prefix.
 JUDGE_SYSTEM = (
-    "You are a cloud and network security assessor. For each control check, decide from the evidence "
-    "whether it is met, partial, not_met, or unknown (no evidence). Be conservative: unknown beats guessing. "
-    "Return one verdict per check id."
+    "You are a cloud and network security assessor. For each control check, decide from the evidence what the "
+    "organisation's CURRENT state is: plans, target designs and items marked planned or proposed do not count "
+    "as implemented.\n"
+    "- met: the documents show the control in place and operating, with no material stated gap, exception or "
+    "overdue activity affecting it.\n"
+    "- partial: in place in part. It covers only some systems or sites, a material exception is recorded, a "
+    "required review or test is overdue or was only partly successful, the governing document is still a "
+    "draft, or the documents list an open finding against it.\n"
+    "- not_met: the documents state or clearly show the control is absent or not working.\n"
+    "- unknown: no real evidence either way. A product name in a licence, cost or inventory sheet is not "
+    "evidence that a control operates.\n"
+    "When a check asks whether a document, inventory or register exists (marked [register]), the existence and "
+    "quality of that artefact is the evidence; the weaknesses it lists are its content, not a defect of it. "
+    "Evidence may be shown as excerpts separated by [...]; an excerpt is not the whole document. When the "
+    "documents record a weakness that bears on a check, reflect it in the verdict and name it in the rationale. "
+    "Be conservative: unknown beats guessing. Return one verdict per check id, with the name of the document "
+    "the verdict rests on."
 )
+EXCERPT_HEAD_CHARS = 300  # the start of a document (title, purpose, status) is always kept
+EXCERPT_CONTEXTS = (500, 350, 220, 140, 80)  # characters kept either side of a signal; the widest that fits wins
+EXCERPT_GAP = "\n[...]\n"
+
+
+def evidence_excerpt(text: str, signals: list[str], budget: int) -> str:
+    """What the judge is shown of one document, within `budget` characters.
+
+    A document that fits is sent whole. A longer one used to be cut to its first `budget` characters, which for
+    a real 40-page design is the title page and the revision table; the section that says what is overdue sits
+    at the end. Instead the judge now gets the head of the document plus the passages around every place a
+    signal of the pillar's checks occurs, across the whole document, with as much context as fits. When even
+    the narrowest context is too much, passages are dropped at even intervals, never from one end.
+    Deterministic: the same text, signals and budget always give the same excerpt."""
+    if len(text) <= budget:
+        return text
+    hits: list[tuple[int, int]] = []
+    for signal in signals:
+        hits.extend((m.start(), m.end()) for m in compile_signal(signal).finditer(text))
+    if not hits:
+        return text[:budget]
+    hits.sort()
+    head = min(EXCERPT_HEAD_CHARS, budget)
+
+    def _passages(context: int, head: int) -> list[tuple[int, int]]:
+        merged: list[tuple[int, int]] = []
+        for start, end in hits:
+            a, b = max(head, start - context), min(len(text), end + context)
+            if b <= a:
+                continue  # inside the head, which is sent anyway
+            if merged and a <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+            else:
+                merged.append((a, b))
+        return merged
+
+    def _size(passages: list[tuple[int, int]]) -> int:
+        return sum(b - a + len(EXCERPT_GAP) for a, b in passages)
+
+    passages = _passages(EXCERPT_CONTEXTS[0], head)
+    for context in EXCERPT_CONTEXTS:
+        passages = _passages(context, head)
+        if head + _size(passages) <= budget:
+            break
+    else:
+        # still too much with the narrowest context: keep an evenly spaced subset, never one end of the document
+        keep = max(1, (budget - head) * len(passages) // max(1, _size(passages)))
+        step = len(passages) / keep
+        passages = [passages[int(i * step)] for i in range(keep)]
+    spare = budget - head - _size(passages)
+    if spare > 0:  # few hits: spend what is left on more of the document's start
+        head += spare
+        passages = [(max(a, head), b) for a, b in passages if b > head]
+    parts, used = [text[:head]], head
+    for a, b in passages:
+        if used + (b - a) + len(EXCERPT_GAP) > budget:
+            break
+        parts.append(text[a:b])
+        used += (b - a) + len(EXCERPT_GAP)
+    return EXCERPT_GAP.join(parts)
 
 
 def rank_documents(pillar: PillarDef, docs: list[ExtractedDocument]) -> list[tuple[ExtractedDocument, int]]:
@@ -358,13 +434,20 @@ def judge_prompts(
 
     The system prompt carries everything static (`JUDGE_SYSTEM` and the check list), so it is byte-identical
     across batches and runs; the evidence prompts carry only `<document>` blocks of redacted text. Each selected
-    document is cut to an even share of `batch_chars` (at least `MIN_DOC_CHARS`); the blocks are then packed in
+    document gets an even share of `batch_chars` (at least `MIN_DOC_CHARS`): whole when it fits, otherwise its
+    head plus the passages around the pillar's signals (`evidence_excerpt`); the blocks are then packed in
     rank order into batches of at most `batch_chars` characters (a block longer than that is a batch on its own).
     A pillar with no matching document still gets one short prompt saying so, so that the model answers `unknown`
     from no evidence rather than guessing."""
     checks = {c.id: c for c in pillar.checks}
-    questions = "\n".join(f"- {r.check_id}: {checks[r.check_id].question or checks[r.check_id].title}" for r in results)
+
+    def _line(check_id: str) -> str:
+        c = checks[check_id]
+        return f"- {check_id}: {'[register] ' if c.asks_for == 'artefact' else ''}{c.question or c.title}"
+
+    questions = "\n".join(_line(r.check_id) for r in results)
     system = f"{JUDGE_SYSTEM}\n\nChecks:\n{questions}"
+    signals = sorted({s for c in pillar.checks for s in c.negative_signals + c.strong_signals + c.signals})
     selected = select_documents(pillar, docs, max_docs)
     if not selected:
         return system, ["Evidence:\n(no document matched any signal of these checks)"]
@@ -372,7 +455,7 @@ def judge_prompts(
     batches: list[list[str]] = []
     size = 0
     for d in selected:
-        block = wrap_untrusted(d.ref.name, d.text[:budget])
+        block = wrap_untrusted(d.ref.name, evidence_excerpt(d.text, signals, budget))
         if batches and size + len(block) + 2 <= batch_chars:
             batches[-1].append(block)
             size += len(block) + 2

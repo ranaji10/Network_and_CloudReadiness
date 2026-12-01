@@ -38,6 +38,8 @@ Each guardrail lists where it is implemented and how to prove it still works. Ad
 
 - **Fewer documents reach the model, chosen deterministically.** The judge sees at most `READINESS_JUDGE_MAX_DOCS_PER_PILLAR` (default 8) documents per pillar, the best-ranked by signal hits for that pillar's checks; a document with no hit for the pillar is never sent, and the same pack always yields the same selection (`scoring/engine.rank_documents`, `tests/test_judge_preselection.py`). The cacheable prompt prefix (system prompt, preamble, check list) never contains document text; document text only appears in the user turn after the cache breakpoint.
 
+- **Long documents reach the model as excerpts.** A document larger than its share of the judge budget is sent as its opening plus the passages around the pillar's signals, sampled across the whole document (`scoring/engine.evidence_excerpt`, LLM-07); never more than the budget, and always after redaction (`tests/test_judge_preselection.py::test_excerpt_keeps_the_head_and_the_passages_around_signals_from_the_whole_document`).
+
 ## In CI and the repo
 
 | Guardrail | Implemented in | How to test |
@@ -76,7 +78,7 @@ Each guardrail lists where it is implemented and how to prove it still works. Ad
 
 | Gap | Why not yet | Story |
 |---|---|---|
-| Named-entity (person, organisation) redaction | Needs Presidio or a model; regex cannot do it reliably. The `pii` extra is declared but unused | `GRD` epic |
+| Named-entity (person, organisation) redaction | Needs Presidio or a model; regex cannot do it reliably. The `pii` extra is declared but unused. **Measured on the fictional 45-document pack (GRD-04 rehearsal, 2026-12-01):** after redaction the organisation name is still present 642 times, unqualified host names 843, site codes 1,210, product names 582, cloud project ids 104, and the names of document owners and approvers. A real model must not see client text until this is closed | GRD-04, GRD-05, GRD-13 |
 | Output filtering of model responses for leaked data | Rules-first scoring limits exposure; add when the LLM judge is enabled in production | `GRD` epic |
 | Per-tenant API tokens and per-tenant buckets | One deployment per client is the recommended pattern today | `GRD` epic |
 | Rate limiting and WAF in front of the API | Cloud Run IAM is sufficient while the API is internal | `API` epic |

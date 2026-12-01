@@ -37,7 +37,7 @@ stories:
     branch: ""
     depends_on: [GRD-01]
     acceptance: "readiness redact run on a real pack; gaps fixed in config/redaction.yaml; sign-off ADR written"
-    notes: "rehearse on the fictional Aamar Mach pack first; sign-off ADR needs a real pack"
+    notes: "rehearsed on the fictional Aamar Mach pack 2026-12-01: IPs (1,852), FQDNs (307), phones and e-mails are replaced, but the organisation name survives 642 times, unqualified host names 843, site codes 1,210, product names 582, project ids 104, plus owner and approver names. Not ready for a real model on client text. Closing it needs GRD-13 (and GRD-05), then the review on a real pack and the sign-off ADR"
   - id: GRD-05
     title: Optional Presidio-based PII detection
     status: todo
@@ -110,3 +110,12 @@ stories:
     depends_on: [GRD-10, INF-04]
     acceptance: "external reviewer tests the hosted API (authn, tenant isolation, upload parsing); findings closed or accepted in an ADR"
     notes: ""
+  - id: GRD-13
+    title: Engagement term list (client, brand, site and people names redacted from text and file names)
+    status: todo
+    phase: 7
+    owner: ""
+    branch: ""
+    depends_on: [GRD-01]
+    acceptance: "operator supplies the names for an engagement (file or flag); they are pseudonymised in text, document names and prompts; none of them appears in a prompt on the realistic pack"
+    notes: "found by the GRD-04 rehearsal: regex rules cannot know a client's own names. Cheap and deterministic; complements GRD-05 (NER)"
