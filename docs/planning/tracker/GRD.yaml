@@ -32,16 +32,16 @@ stories:
   - id: GRD-04
     title: Review redaction output on a real document pack before enabling egress
     status: todo
-    phase: 1
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [GRD-01]
     acceptance: "readiness redact run on a real pack; gaps fixed in config/redaction.yaml; sign-off ADR written"
-    notes: ""
+    notes: "rehearse on the fictional Aamar Mach pack first; sign-off ADR needs a real pack"
   - id: GRD-05
     title: Optional Presidio-based PII detection
     status: todo
-    phase: 2
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [GRD-04]
@@ -50,7 +50,7 @@ stories:
   - id: GRD-06
     title: Egress perimeter (VPC Service Controls or equivalent) around the runtime
     status: todo
-    phase: 2
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [INF-03]
@@ -59,7 +59,7 @@ stories:
   - id: GRD-07
     title: Tool assesses itself with security_only profile above grade B
     status: todo
-    phase: 5
+    phase: 7
     owner: ""
     branch: ""
     depends_on: [SCR-04]
@@ -83,3 +83,30 @@ stories:
     depends_on: [GRD-01]
     acceptance: "API flag to render a share-safe report with mask mode and no document names"
     notes: "share_safe run option (CLI --share-safe, API share_safe, env READINESS_SHARE_SAFE): mask mode, no snippets, doc-<hash> labels, tenant id withheld; label map only in audit.jsonl"
+  - id: GRD-10
+    title: API requests cannot read server-local paths or another tenant's data through source_uri
+    status: in_progress
+    phase: 7
+    owner: claude-code
+    branch: claude/festive-mayer-h8sisu
+    depends_on: [API-02]
+    acceptance: "POST /assessments and /jobs refuse file sources and the deployment's own buckets unless the operator allows a root; cross-tenant test in test_api.py"
+    notes: ""
+  - id: GRD-11
+    title: System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters)
+    status: in_progress
+    phase: 7
+    owner: claude-code
+    branch: claude/festive-mayer-h8sisu
+    depends_on: [DOC-07]
+    acceptance: "os.system, os.popen, importlib.import_module, __import__ and HTTP client imports under src/readiness outside adapters fail make check"
+    notes: ""
+  - id: GRD-12
+    title: Independent security review before the first client
+    status: todo
+    phase: 7
+    owner: ""
+    branch: ""
+    depends_on: [GRD-10, INF-04]
+    acceptance: "external reviewer tests the hosted API (authn, tenant isolation, upload parsing); findings closed or accepted in an ADR"
+    notes: ""

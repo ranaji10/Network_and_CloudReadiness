@@ -26,7 +26,12 @@ PHASE_NAMES = {
     3: "Recommendations depth and AWS",
     4: "Agentic-AI depth and product polish",
     5: "Hardening and commercial",
+    # Gates added by the 2026-12-01 review (docs/product/ROADMAP.md): they come before any other open work.
+    6: "Validity gate (do first)",
+    7: "Client-ready security (do second)",
 }
+# Order of the "By phase" section: the two gates first, then the original phases.
+PHASE_ORDER = (6, 7, 0, 1, 2, 3, 4, 5)
 
 
 class Story(BaseModel):
@@ -126,7 +131,7 @@ def render(epics: list[Epic]) -> str:
     lines.append("")
     lines.append("## By phase")
     lines.append("")
-    for phase in sorted(PHASE_NAMES):
+    for phase in PHASE_ORDER:
         stories = sorted((s for _, s in all_stories if s.phase == phase), key=lambda s: s.id)
         if not stories:
             continue

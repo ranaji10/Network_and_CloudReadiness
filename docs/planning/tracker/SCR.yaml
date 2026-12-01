@@ -32,12 +32,12 @@ stories:
   - id: SCR-04
     title: Tune signals against three anonymised real document packs
     status: todo
-    phase: 1
+    phase: 6
     owner: ""
     branch: ""
     depends_on: [SCR-03]
     acceptance: "false positives and misses recorded; signals adjusted; packs never committed"
-    notes: ""
+    notes: "rehearse on the fictional Aamar Mach pack first (SCR-10 answer key); real anonymised packs follow once the rehearsal is accepted"
   - id: SCR-05
     title: Evaluation set of 20 synthetic document packs with expected scores
     status: done
@@ -55,7 +55,7 @@ stories:
     branch: ""
     depends_on: [SCR-01]
     acceptance: "review notes recorded in an ADR; checks updated"
-    notes: ""
+    notes: "deferred 2026-12-01 by the product owner until the validity gate is passed"
   - id: SCR-07
     title: LLM judge hook with confidence-gated override
     status: done
@@ -83,3 +83,21 @@ stories:
     depends_on: [SCR-02]
     acceptance: "three new profiles with domain weights and compliance emphasis"
     notes: "healthcare, finance, public_sector profiles; new optional pillar_weight_overrides field; config models now forbid unknown fields"
+  - id: SCR-10
+    title: Realistic-pack answer key and validity eval
+    status: in_progress
+    phase: 6
+    owner: claude-code
+    branch: claude/festive-mayer-h8sisu
+    depends_on: [SCR-03]
+    acceptance: "expected verdict per check for a realistic 45-document pack, written independently of the tool; agreement with the key reported per run and a floor enforced in CI"
+    notes: ""
+  - id: SCR-11
+    title: Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps)
+    status: in_progress
+    phase: 6
+    owner: claude-code
+    branch: claude/festive-mayer-h8sisu
+    depends_on: [SCR-10]
+    acceptance: "a product name in a licence sheet no longer passes a check; a weakness the documents state lowers the verdict and is listed in the report; agreement with the SCR-10 key improves"
+    notes: ""
