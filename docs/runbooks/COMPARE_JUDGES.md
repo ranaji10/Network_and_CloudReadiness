@@ -51,6 +51,16 @@ per provider (`READINESS_LLM_MODEL`) so the comparison is not one data point eac
 per run; `python -c "import json,sys; [print(json.loads(l)) for l in open('runs.jsonl')]"` or a spreadsheet
 turns it into the table for the decision record.
 
+Practical notes from the first runs (2026-12-11, `docs/decisions/ADR-20261211-judge-provider-gemini-measured.md`):
+
+- Model ids that exist on Vertex AI today: `gemini-3.8-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`,
+  `gemini-4-argon`. Check the model-versions page before a run; a retired id returns 404.
+- From Cloud Shell, Vertex AI works with the shell's own credentials: set `GOOGLE_CLOUD_PROJECT`, leave
+  `GEMINI_API_KEY` unset, and no key ever exists. Run with `nohup ... &`; a run takes 7 to 12 minutes.
+- One request in six runs never returned. `READINESS_LLM_REQUEST_TIMEOUT_SECONDS` (default 300) now ends such
+  a call with an error; run that model again.
+- Different models can run side by side; the selection of documents is the same for each.
+
 ## Reading the result
 
 1. **Over-claims first.** A judge that passes checks the key holds at PARTIAL is worse than the rules alone,

@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     # Mark the static prompt prefix (system prompt, untrusted-data preamble, check list; never document
     # text) as cacheable where the provider SDK supports it (Anthropic `cache_control`). No effect on the mock.
     llm_prompt_caching: bool = True
+    # Seconds one model request may take before it is abandoned and the run fails (Gemini adapter). Without a
+    # limit a request the provider never answers stalls the whole assessment: seen on the first LLM-07 runs,
+    # where one call hung for 13 minutes. A judge call on a full batch normally takes under a minute.
+    llm_request_timeout_seconds: int = 300
 
     # --- GCP (read only when provider == gcp or llm_provider == gemini via Vertex) ---
     gcp_project: str = Field(default="", validation_alias="GOOGLE_CLOUD_PROJECT")
