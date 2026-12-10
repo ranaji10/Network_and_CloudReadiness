@@ -9,17 +9,17 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 | Epic | Name | todo | in_progress | blocked | done | total |
 |---|---|---:|---:|---:|---:|---:|
 | AGT | Agents and ADK | 1 | 0 | 0 | 4 | 5 |
-| API | API and UI | 2 | 0 | 0 | 6 | 8 |
+| API | API and UI | 1 | 1 | 0 | 6 | 8 |
 | DOC | Docs and governance | 0 | 0 | 0 | 7 | 7 |
 | FND | Foundation | 0 | 0 | 0 | 8 | 8 |
-| GRD | Guardrails | 6 | 0 | 0 | 7 | 13 |
+| GRD | Guardrails | 5 | 1 | 0 | 7 | 13 |
 | INF | Infrastructure | 3 | 0 | 0 | 8 | 11 |
 | ING | Ingestion | 3 | 0 | 0 | 8 | 11 |
 | LLM | Model providers | 2 | 1 | 0 | 4 | 7 |
 | MIG | Portability and migration | 3 | 0 | 0 | 2 | 5 |
-| REC | Recommendations | 1 | 0 | 0 | 7 | 8 |
+| REC | Recommendations | 0 | 1 | 0 | 7 | 8 |
 | SCR | Scoring | 2 | 0 | 0 | 9 | 11 |
-| **All** | | 23 | 1 | 0 | 70 | 94 |
+| **All** | | 20 | 4 | 0 | 70 | 94 |
 
 ## By phase
 
@@ -42,7 +42,7 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `done` **GRD-10** API requests cannot read server-local paths or another tenant's data through source_uri (claude-code)
 - `done` **GRD-11** System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) (claude-code)
 - `todo` **GRD-12** Independent security review before the first client
-- `todo` **GRD-13** Engagement term list (client, brand, site and people names redacted from text and file names)
+- `in_progress` **GRD-13** Engagement term list (client, brand, site and people names redacted from text and file names) (claude-cowork)
 - `todo` **INF-04** IAP in front of Cloud Run
 - `todo` **INF-08** Monitoring, alerting and uptime check for the API
 - `done` **INF-11** Dependency-bump safety net in CI (all extras, real-format extraction regression) (claude-code)
@@ -128,10 +128,10 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `todo` **AGT-05** Agent evaluation set in CI (ADK evals)
 - `done` **API-03** Web UI (upload, progress, report view) (claude-code)
 - `done` **API-04** PDF export of the report (claude-code)
-- `todo` **API-08** Run-to-run comparison (what moved the score since the last assessment)
+- `in_progress` **API-08** Run-to-run comparison (what moved the score since the last assessment) (claude-cowork)
 - `done` **ING-08** OCR for scanned PDFs and images (claude-code)
 - `done` **REC-06** Recommendation de-duplication across checks sharing a product (claude-code)
-- `todo` **REC-08** Requested-document checklist (which expected documents are missing from the pack)
+- `in_progress` **REC-08** Requested-document checklist (which expected documents are missing from the pack) (claude-cowork)
 - `done` **SCR-05** Evaluation set of 20 synthetic document packs with expected scores (claude-code)
 - `todo` **SCR-06** Agentic-AI domain reviewed with two external practitioners
 
@@ -168,7 +168,7 @@ Owner hint: src/readiness/api and src/readiness/cli.py
 | API-05 | SSO for the UI and API | todo | 5 |  |  | API-03 | OIDC login; tokens issued per user; audit carries user id |
 | API-06 | Async assessments with job status endpoint | done | 2 | claude-code | claude/trusting-keller-qe5w65 | API-01 | POST returns 202 and a job id; GET /jobs/{id} reports progress |
 | API-07 | OpenAPI docs published and versioned | done | 2 | claude-code | claude/trusting-keller-qe5w65 | API-01 | /docs reachable behind auth; schema checked in CI |
-| API-08 | Run-to-run comparison (what moved the score since the last assessment) | todo | 4 |  |  | API-01 | GET /assessments/{id}/diff/{other} lists checks whose verdict changed and the documents that changed them |
+| API-08 | Run-to-run comparison (what moved the score since the last assessment) | in_progress | 4 | claude-cowork | claude/gate-b-engagement-terms | API-01 | GET /assessments/{id}/diff/{other} lists checks whose verdict changed and the documents that changed them |
 
 ### DOC: Docs and governance
 
@@ -217,7 +217,7 @@ Owner hint: src/readiness/guardrails, config/redaction.yaml, docs/security
 | GRD-10 | API requests cannot read server-local paths or another tenant's data through source_uri | done | 7 | claude-code | claude/festive-mayer-h8sisu | API-02 | POST /assessments and /jobs refuse file sources and the deployment's own buckets unless the operator allows a root; cross-tenant test in test_api.py |
 | GRD-11 | System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) | done | 7 | claude-code | claude/festive-mayer-h8sisu | DOC-07 | os.system, os.popen, importlib.import_module, __import__ and HTTP client imports under src/readiness outside adapters fail make check |
 | GRD-12 | Independent security review before the first client | todo | 7 |  |  | GRD-10, INF-04 | external reviewer tests the hosted API (authn, tenant isolation, upload parsing); findings closed or accepted in an ADR |
-| GRD-13 | Engagement term list (client, brand, site and people names redacted from text and file names) | todo | 7 |  |  | GRD-01 | operator supplies the names for an engagement (file or flag); they are pseudonymised in text, document names and prompts; none of them appears in a prompt on the realistic pack |
+| GRD-13 | Engagement term list (client, brand, site and people names redacted from text and file names) | in_progress | 7 | claude-cowork | claude/gate-b-engagement-terms | GRD-01 | operator supplies the names for an engagement (file or flag); they are pseudonymised in text, document names and prompts; none of them appears in a prompt on the realistic pack |
 
 ### INF: Infrastructure
 
@@ -294,7 +294,7 @@ Owner hint: config/recommendations and src/readiness/recommend
 | REC-05 | Migration wave planning (quick wins, core, legacy) from inventory documents | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | ING-07 | gcp_migration report has a wave table derived from classified inventory |
 | REC-06 | Recommendation de-duplication across checks sharing a product | done | 4 | claude-code | claude/nifty-mendel-lcqzeb | REC-01 | one action per product family with the checks it closes listed |
 | REC-07 | Wave planner reads tabular inventory rows only and never prints document text | done | 6 | claude-code | claude/festive-mayer-h8sisu | REC-05 | prose lines are not systems; system count on the realistic pack is within 10% of the CMDB export; a share-safe report contains no row text |
-| REC-08 | Requested-document checklist (which expected documents are missing from the pack) | todo | 4 |  |  | ING-10 | report lists the document types each profile expects and marks the ones not found |
+| REC-08 | Requested-document checklist (which expected documents are missing from the pack) | in_progress | 4 | claude-cowork | claude/gate-b-engagement-terms | ING-10 | report lists the document types each profile expects and marks the ones not found |
 
 ### SCR: Scoring
 

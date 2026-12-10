@@ -112,10 +112,10 @@ stories:
     notes: ""
   - id: GRD-13
     title: Engagement term list (client, brand, site and people names redacted from text and file names)
-    status: todo
+    status: in_progress
     phase: 7
-    owner: ""
-    branch: ""
+    owner: claude-cowork
+    branch: claude/gate-b-engagement-terms
     depends_on: [GRD-01]
     acceptance: "operator supplies the names for an engagement (file or flag); they are pseudonymised in text, document names and prompts; none of them appears in a prompt on the realistic pack"
     notes: "found by the GRD-04 rehearsal: regex rules cannot know a client's own names. Cheap and deterministic; complements GRD-05 (NER)"

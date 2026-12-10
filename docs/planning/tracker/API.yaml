@@ -67,10 +67,10 @@ stories:
     notes: "docs/api/openapi.json exported by scripts/export_openapi.py and checked in CI; docs/api/README.md"
   - id: API-08
     title: Run-to-run comparison (what moved the score since the last assessment)
-    status: todo
+    status: in_progress
     phase: 4
-    owner: ""
-    branch: ""
+    owner: claude-cowork
+    branch: claude/gate-b-engagement-terms
     depends_on: [API-01]
     acceptance: "GET /assessments/{id}/diff/{other} lists checks whose verdict changed and the documents that changed them"
     notes: ""
