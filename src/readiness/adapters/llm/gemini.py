@@ -7,7 +7,10 @@ Prompt caching (LLM-06): Gemini's explicit context caching needs a `cached_conte
 with its own TTL and a model-dependent minimum size, and the judge's static prefix (instructions plus one
 pillar's check list) is normally below that minimum, so it is not wired here; `READINESS_LLM_PROMPT_CACHING`
 has no effect on this adapter. Implicit caching, where the model offers it, needs nothing from the caller and
-shows up as `cached_content_token_count`, which is recorded as `cache_read_input_tokens`.
+shows up as `cached_content_token_count`, which is recorded as `cache_read_input_tokens` (and taken out of
+`input_tokens`, because Gemini's prompt count includes it). Thinking tokens (`thoughts_token_count`) are billed
+as output and are added to `output_tokens`; the first LLM-07 runs did not count them, so their cost figures are
+a lower bound.
 TODO(LLM): add explicit context caching once a prefix large enough to qualify exists (e.g. a shared control
 catalogue in the system instruction)."""
 
@@ -34,13 +37,17 @@ class GeminiLLM:
         project: str | None = None,
         location: str = "global",
         api_key: str | None = None,
+        timeout_seconds: int = 300,
     ):
         from google import genai  # lazy: optional dependency
+        from google.genai import types
 
+        # The SDK waits for ever by default; a request the service never answers must fail, not stall the run.
+        http = types.HttpOptions(timeout=timeout_seconds * 1000)  # milliseconds
         if api_key:
-            self._client = genai.Client(api_key=api_key)
+            self._client = genai.Client(api_key=api_key, http_options=http)
         else:
-            self._client = genai.Client(vertexai=True, project=project, location=location)
+            self._client = genai.Client(vertexai=True, project=project, location=location, http_options=http)
         self.model = model or DEFAULT_MODEL
         self.last_usage: LLMUsage | None = None
 
@@ -57,10 +64,15 @@ class GeminiLLM:
         )
         meta = getattr(resp, "usage_metadata", None)
         if meta is not None:
-            in_tok = int(getattr(meta, "prompt_token_count", 0) or 0)
-            out_tok = int(getattr(meta, "candidates_token_count", 0) or 0)
-            total = int(getattr(meta, "total_token_count", 0) or (in_tok + out_tok))
+            prompt_tok = int(getattr(meta, "prompt_token_count", 0) or 0)
             cached = int(getattr(meta, "cached_content_token_count", 0) or 0)
+            # `prompt_token_count` already includes the cached part; keep the two apart so the cost estimate
+            # (input + cache read) does not count it twice.
+            in_tok = max(prompt_tok - cached, 0)
+            # Thinking tokens are billed as output but reported separately from the answer's tokens.
+            thoughts = int(getattr(meta, "thoughts_token_count", 0) or 0)
+            out_tok = int(getattr(meta, "candidates_token_count", 0) or 0) + thoughts
+            total = int(getattr(meta, "total_token_count", 0) or (prompt_tok + out_tok))
             self.last_usage = LLMUsage(
                 provider=self.name,
                 model=self.model,

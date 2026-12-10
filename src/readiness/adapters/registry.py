@@ -67,6 +67,7 @@ def make_llm(settings: Settings, secrets: SecretStore | None = None) -> LLMProvi
             project=settings.gcp_project or None,
             location=settings.gemini_location,
             api_key=secrets.get("GEMINI_API_KEY"),
+            timeout_seconds=settings.llm_request_timeout_seconds,
         )
     if settings.llm_provider == "anthropic":
         from readiness.adapters.llm.anthropic_llm import AnthropicLLM

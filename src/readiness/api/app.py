@@ -4,16 +4,20 @@ also decide the tenant every report is stored under.
 GET  /                       minimal web UI
 GET  /healthz
 GET  /profiles
+GET  /profiles/{id}/requested-documents   the documents to ask a client for under that profile (REC-08)
 POST /assessments            assess a source_uri synchronously -> report
 POST /assessments/upload     assess uploaded files synchronously -> report
     `share_safe=true` (body field or query parameter; also on /jobs and /jobs/upload) renders a report fit to
     leave the tenant: mask redaction, no snippets, opaque document labels (GRD-09).
+    `engagement_terms` (JSON body field, or a repeated form field on the upload endpoints; never a query
+    parameter) lists names to replace in text, document names and prompts for that run (GRD-13).
 POST /jobs                   assess a source_uri in the background -> job record
 POST /jobs/upload            upload files, assess in the background -> job record
 GET  /jobs/{job_id}          job record (queued | running | done | failed)
 GET  /assessments/{id}       report JSON        (tenant-scoped)
 GET  /assessments/{id}/report.md               (tenant-scoped)
 GET  /assessments/{id}/report.pdf              (tenant-scoped; rendered on demand, needs the `pdf` extra)
+GET  /assessments/{id}/diff/{other}            what changed since run `other`: verdicts and the documents behind them
 POST /assessments/{id}/answers   store answers to the report's discovery questions (AGT-03)
 POST /assessments/{id}/rerun     re-assess the same source with the tenant's answers included
 
@@ -32,18 +36,20 @@ import re
 import secrets
 import tempfile
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import BackgroundTasks, Depends, FastAPI, File, Header, HTTPException, UploadFile
+from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
 from pydantic import BaseModel, Field
 
 from readiness import __version__
 from readiness.adapters.registry import make_blob_store
 from readiness.config import Settings, get_settings
+from readiness.guardrails.terms import MAX_TERM_CHARS, EngagementTermsError
 from readiness.models import AssessmentReport
 from readiness.ports import BlobStore
 from readiness.questionnaire import (
@@ -53,8 +59,10 @@ from readiness.questionnaire import (
     store_answers,
     validate_run_id,
 )
+from readiness.recommend.checklist import expected_for, load_requested_documents
+from readiness.report.diff import diff_reports, render_diff
 from readiness.report.pdf import PdfExportUnavailableError, render_pdf
-from readiness.scoring.profiles import list_profiles
+from readiness.scoring.profiles import list_profiles, load_profile
 
 app = FastAPI(title="Network & Cloud Readiness Assessor", version=__version__)
 STATIC = Path(__file__).resolve().parent / "static"
@@ -95,10 +103,17 @@ def _tenant_settings(settings: Settings, principal: Principal, **overrides: obje
     return settings.model_copy(update={"tenant_id": principal.tenant_id, **overrides})
 
 
+# Engagement terms a request may carry (GRD-13): literal names only, bounded. Patterns are operator-only (file).
+_MAX_REQUEST_TERMS = 500
+RequestTerms = Annotated[list[Annotated[str, Field(max_length=MAX_TERM_CHARS)]], Field(max_length=_MAX_REQUEST_TERMS)]
+
+
 class AssessRequest(BaseModel):
     source_uri: str
     profile: str = "default"
     include_evidence_snippets: bool = False
+    # Names to replace in text, document names and prompts for this run, on top of the deployment's own list.
+    engagement_terms: RequestTerms = []
     # Share-safe report (GRD-09): mask redaction, no snippets, opaque document labels. For reports leaving the tenant.
     share_safe: bool = False
     include_answers: bool = False  # also score the tenant's stored questionnaire answers (AGT-03)
@@ -111,6 +126,7 @@ class AnswersRequest(BaseModel):
 class RerunRequest(BaseModel):
     profile: str | None = None  # default: the profile of the run being re-run
     include_evidence_snippets: bool = False
+    engagement_terms: RequestTerms = []  # not stored with a run (they are the names being hidden): send them again
 
 
 class JobRecord(BaseModel):
@@ -141,6 +157,17 @@ def profiles(settings: Settings = Depends(settings_dep)):
     return [p.model_dump() for p in list_profiles(settings.config_dir)]
 
 
+@app.get("/profiles/{profile_id}/requested-documents", dependencies=[Depends(auth)])
+def requested_documents(profile_id: str, settings: Settings = Depends(settings_dep)):
+    """The documents a client is asked for under this profile (REC-08): what to request before an assessment."""
+    try:
+        profile = load_profile(settings.config_dir, profile_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "unknown profile") from exc
+    expected = expected_for(profile, load_requested_documents(settings.config_dir))
+    return [d.model_dump(include={"id", "title", "area", "contains"}) for d in expected]
+
+
 # ---------------------------------------------------------------------------
 # Assessment execution and storage (tenant-prefixed keys)
 # ---------------------------------------------------------------------------
@@ -157,11 +184,17 @@ def _run(
     settings: Settings,
     share_safe: bool = False,
     include_answers: bool = False,
+    engagement_terms: Sequence[str] = (),
 ) -> AssessmentReport:
     from readiness.pipeline import run_assessment
 
     s = settings.model_copy(
-        update={"include_evidence_snippets": snippets, "share_safe": share_safe, "include_answers": include_answers}
+        update={
+            "include_evidence_snippets": snippets,
+            "share_safe": share_safe,
+            "include_answers": include_answers,
+            "engagement_terms": [*settings.engagement_terms, *_request_terms(engagement_terms)],
+        }
     )
     store = make_blob_store(s, "reports")
     if include_answers:
@@ -203,6 +236,8 @@ def _error_text(exc: Exception) -> str:
     server paths, bucket names or the runtime identity (GRD-10). The error type is enough to ask support."""
     if isinstance(exc, HTTPException):
         return str(exc.detail)
+    if isinstance(exc, EngagementTermsError):
+        return str(exc)
     if isinstance(exc, PermissionError):
         return str(exc)  # raised by our own guards with a fixed message
     if isinstance(exc, FileNotFoundError):
@@ -210,9 +245,20 @@ def _error_text(exc: Exception) -> str:
     return f"assessment failed ({type(exc).__name__})"
 
 
+def _request_terms(terms: Sequence[str]) -> list[str]:
+    """Bounds for terms that arrive as form fields (the JSON bodies are bounded by their model)."""
+    if len(terms) > _MAX_REQUEST_TERMS or any(len(t) > MAX_TERM_CHARS for t in terms):
+        raise HTTPException(
+            422, f"at most {_MAX_REQUEST_TERMS} engagement terms of at most {MAX_TERM_CHARS} characters each"
+        )
+    return [t for t in terms if t.strip()]
+
+
 def _http_error(exc: Exception) -> HTTPException:
     if isinstance(exc, HTTPException):
         return exc
+    if isinstance(exc, EngagementTermsError):
+        return HTTPException(400, str(exc))  # fixed messages; never repeats a term
     if isinstance(exc, PermissionError):
         return HTTPException(403, _error_text(exc))
     if isinstance(exc, FileNotFoundError):
@@ -282,6 +328,7 @@ def create_from_uri(
             _tenant_settings(settings, principal),
             req.share_safe,
             req.include_answers,
+            req.engagement_terms,
         )
     except Exception as exc:  # noqa: BLE001 - mapped to an HTTP status
         raise _http_error(exc) from exc
@@ -294,6 +341,8 @@ def create_from_upload(
     profile: str = "default",
     share_safe: bool = False,
     include_answers: bool = False,
+    # A form field, not a query parameter: these are the client's names and must not end up in access logs.
+    engagement_terms: list[str] = Form(default_factory=list),
     principal: Principal = Depends(auth),
     settings: Settings = Depends(settings_dep),
 ):
@@ -302,7 +351,13 @@ def create_from_upload(
         _save_uploads(files, root, settings)
         try:
             report = _run(
-                f"file://{root}", profile, False, _tenant_settings(settings, principal), share_safe, include_answers
+                f"file://{root}",
+                profile,
+                False,
+                _tenant_settings(settings, principal),
+                share_safe,
+                include_answers,
+                engagement_terms,
             )
         except Exception as exc:  # noqa: BLE001
             raise _http_error(exc) from exc
@@ -365,7 +420,12 @@ def rerun(
     req = req or RerunRequest()
     try:
         report = _run(
-            source_uri, req.profile or previous["profile"], req.include_evidence_snippets, s, include_answers=True
+            source_uri,
+            req.profile or previous["profile"],
+            req.include_evidence_snippets,
+            s,
+            include_answers=True,
+            engagement_terms=req.engagement_terms,
         )
     except Exception as exc:  # noqa: BLE001
         raise _http_error(exc) from exc
@@ -397,12 +457,13 @@ def _execute_job(
     cleanup: Path | None,
     share_safe: bool = False,
     include_answers: bool = False,
+    engagement_terms: Sequence[str] = (),
 ) -> None:
     store = make_blob_store(settings, "reports")
     job.status = "running"
     _write_job(store, job)
     try:
-        report = _run(source_uri, job.profile, snippets, settings, share_safe, include_answers)
+        report = _run(source_uri, job.profile, snippets, settings, share_safe, include_answers, engagement_terms)
         job.status, job.report_id = "done", report.id
     except Exception as exc:  # noqa: BLE001 - recorded on the job, never raised out of a background task
         job.status, job.error = "failed", _error_text(exc)
@@ -438,7 +499,15 @@ def create_job(
     job = _new_job(s, req.profile)
     _write_job(make_blob_store(s, "reports"), job)
     background.add_task(
-        _execute_job, job, req.source_uri, req.include_evidence_snippets, s, None, req.share_safe, req.include_answers
+        _execute_job,
+        job,
+        req.source_uri,
+        req.include_evidence_snippets,
+        s,
+        None,
+        req.share_safe,
+        req.include_answers,
+        req.engagement_terms,
     )
     return job.model_dump(mode="json")
 
@@ -450,15 +519,17 @@ def create_job_from_upload(
     profile: str = "default",
     share_safe: bool = False,
     include_answers: bool = False,
+    engagement_terms: list[str] = Form(default_factory=list),
     principal: Principal = Depends(auth),
     settings: Settings = Depends(settings_dep),
 ):
     s = _tenant_settings(settings, principal)
+    terms = _request_terms(engagement_terms)  # refuse an oversized list before the job is queued
     job = _new_job(s, profile)
     staging = Path(tempfile.mkdtemp(prefix=f"readiness-job-{job.id}-"))  # removed by the job when it finishes
     _save_uploads(files, staging, settings)
     _write_job(make_blob_store(s, "reports"), job)
-    background.add_task(_execute_job, job, f"file://{staging}", False, s, staging, share_safe, include_answers)
+    background.add_task(_execute_job, job, f"file://{staging}", False, s, staging, share_safe, include_answers, terms)
     return job.model_dump(mode="json")
 
 
@@ -492,6 +563,30 @@ def get_report_md(run_id: str, principal: Principal = Depends(auth), settings: S
     if not store.exists(key):
         raise HTTPException(404, "unknown assessment")
     return store.get(key).decode()
+
+
+@app.get("/assessments/{run_id}/diff/{other}")
+def get_diff(
+    run_id: str,
+    other: str,
+    format: Literal["json", "md"] = "json",
+    principal: Principal = Depends(auth),
+    settings: Settings = Depends(settings_dep),
+):
+    """What changed from run `other` (the earlier one) to run `run_id` (API-08): the checks whose verdict moved,
+    the documents that moved them, and whether the two runs are like for like. Both runs must belong to the
+    caller's tenant. `format=md` returns the same comparison as Markdown."""
+    store = make_blob_store(_tenant_settings(settings, principal), "reports")
+    reports = []
+    for rid in (other, run_id):
+        key = _tenant_key(principal.tenant_id, rid, "report.json")
+        if not store.exists(key):
+            raise HTTPException(404, "unknown assessment")
+        reports.append(AssessmentReport.model_validate_json(store.get(key)))
+    diff = diff_reports(reports[0], reports[1])
+    if format == "md":
+        return PlainTextResponse(render_diff(diff), media_type="text/markdown")
+    return diff.model_dump(mode="json")
 
 
 @app.get(

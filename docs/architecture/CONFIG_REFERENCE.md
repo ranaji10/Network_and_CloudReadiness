@@ -351,6 +351,27 @@ Output: `AssessmentReport.migration_waves` (`MigrationWavePlan`: `waves[]` with 
 the switch is on but no inventory document exists, `inventory_documents` is empty, the report carries a
 warning and the Markdown shows a one-line note instead of the section.
 
+## Requested documents (`config/requested_documents.yaml`)
+
+The list of documents a client is asked for (REC-08), 44 today, grouped by area. `readiness request-list
+--profile <id>` (or `GET /profiles/<id>/requested-documents`) prints it as a checklist to send before the
+assessment; every report then says, in section 2a, which of them the pack holds.
+
+| Field | Meaning |
+|---|---|
+| `id` | `RD-<AREA>-<nn>`, stable |
+| `title`, `area` | what the client is asked for, and the heading it is listed under |
+| `domains` | scoring domains that need the document. A profile *expects* it when it scores at least one of them, so `security_only` asks for fewer documents than `default` |
+| `contains` | one line on what it should hold; shown in the request list and next to every missing document |
+| `match` | regular expressions, case-insensitive. Against the file name (folder and extension dropped, separators turned into spaces): **FOUND**. Otherwise against the first 400 characters of a document classified as one of `classes`: **LIKELY**. Otherwise **NOT FOUND** |
+| `classes` | document classes such a document normally gets; they limit the LIKELY match |
+
+Matching runs on the names as delivered, before redaction; the report shows the matched documents by whatever
+name the run may show (the real name, a pseudonym from the engagement term list, or the opaque label of a
+share-safe report). The checklist never changes a score: it is about what was delivered, the checks are about
+what it says. To add a document, add an entry and run `make test` (a test checks that every entry is found by
+a file named after its own title and that no pattern is loose enough to satisfy many entries at once).
+
 ## Redaction rules (`config/redaction.yaml`)
 
 Top level: `version` and `rules` (list, applied in file order). Rule fields:
@@ -374,6 +395,15 @@ Redaction runs on every document before scoring, so signals, snippets, reports a
 see redacted text. In `pseudonymize` mode with `READINESS_PROVIDER=local`, the token-to-original mapping
 is written to `pseudonym_mapping.local.json` in the run folder and nowhere else. Counts per rule appear in
 the report's data-handling section.
+
+**Engagement terms (GRD-13).** `READINESS_ENGAGEMENT_TERMS_FILE` (per run: `--terms-file`, `--term`; API
+`engagement_terms`) names a YAML or text file of names only the operator can know: categories of literal
+names plus an optional `patterns:` section of regular expressions per category. They are replaced after the
+rules above, in every mode, in document text, document names and prompts; the category is the placeholder
+(`organisation` gives `<org-NN>`, `people` `<person-NN>`, `sites` `<site-NN>`, `hosts`, `projects`, `brands`,
+`vendors`; any other name is used as written). Counts appear as `term:<placeholder>`. The file is never part of
+this repository. `suggest_stopwords` in `config/redaction.yaml` only trims the candidate list of
+`readiness suggest-terms`; it has no effect on redaction. Procedure: `docs/runbooks/REDACTION_REVIEW.md`.
 
 `READINESS_SHARE_SAFE=true` (per run: `readiness assess --share-safe`, API `share_safe=true`) overrides the
 mode with `mask`, switches snippets off and replaces document names in the report with `doc-<hash>` labels;

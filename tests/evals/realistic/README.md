@@ -9,6 +9,7 @@ assessor concludes from it. It is how we know whether a scoring change made the 
 | Path | In git | What |
 |---|---|---|
 | `aamar_mach/answer_key.yaml` | yes | Verdict, confidence, rationale and stated weaknesses for each of the 59 checks |
+| `aamar_mach/engagement_terms.yaml` | yes | The engagement term list for the pack (GRD-13): the worked example of `docs/runbooks/REDACTION_REVIEW.md` |
 | `aamar_mach/docs/` | **no** (git-ignored) | The 46 documents of the pack: PDF, DOCX, XLSX, PPTX, CSV, Markdown, about 7 MB |
 
 Everything here is SYNTHETIC. "Aamar Mach" is a fictional seafood retailer invented for this purpose; nothing

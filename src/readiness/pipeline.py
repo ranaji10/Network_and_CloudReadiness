@@ -20,11 +20,13 @@ from readiness.config import Settings
 from readiness.guardrails.audit import AuditLog
 from readiness.guardrails.policy import GuardedLLM
 from readiness.guardrails.redaction import Redactor, share_safe_label, share_safe_ref
+from readiness.guardrails.terms import EngagementTerms
 from readiness.ingestion.classify import classify_all, llm_refine_classification
 from readiness.ingestion.extract import extract_document
 from readiness.models import AssessmentReport, DocClass, ExtractedDocument, RedactionSummary
 from readiness.ports import DocumentSource, LLMProvider
 from readiness.questionnaire import answers_dir, evidence_text, is_answers_document
+from readiness.recommend.checklist import build_checklist, load_requested_documents, match_requested
 from readiness.recommend.engine import recommend
 from readiness.recommend.waves import load_wave_config, plan_waves
 from readiness.report.markdown import render
@@ -80,6 +82,12 @@ def ingest(source: DocumentSource, settings: Settings, audit: AuditLog) -> list[
     return docs
 
 
+def engagement_terms(settings: Settings) -> EngagementTerms:
+    """The operator's names for this engagement (GRD-13): the terms file, then the inline list."""
+    terms = EngagementTerms.from_file(settings.engagement_terms_file) if settings.engagement_terms_file else None
+    return (terms or EngagementTerms()).extend(settings.engagement_terms)
+
+
 def run_assessment(
     source_uri: str,
     settings: Settings,
@@ -95,6 +103,11 @@ def run_assessment(
     by an opaque label before scoring, so nothing downstream (evidence, warnings, model prompts) sees a name.
     The label-to-name map goes to audit.jsonl only, which stays in the tenant workspace.
 
+    Engagement terms (`settings.engagement_terms_file` / `engagement_terms`, GRD-13) are replaced in document
+    text and in document names before scoring, so the report, the wave table and every prompt carry the
+    pseudonym. A document's `uri` is left alone: it is the operator's storage pointer, needed to re-run, and is
+    never sent to a model.
+
     `include_answers` (default `settings.include_answers`) also ingests the tenant's stored questionnaire
     answers (`<workspace>/<tenant>/answers/`, AGT-03) as a second source tagged `answers`."""
     run_id = uuid.uuid4().hex[:12]
@@ -104,6 +117,7 @@ def run_assessment(
     include = settings.include_answers if include_answers is None else include_answers
     profile = load_profile(settings.config_dir, profile_id or settings.default_profile)
     domains = load_domains(settings.config_dir, profile)
+    terms = engagement_terms(settings)  # before anything is read: a bad terms file stops the run
     out_dir = Path(settings.workspace_dir) / settings.tenant_id / run_id
     audit = AuditLog(out_dir / "audit.jsonl" if write_outputs else None, run_id, settings.tenant_id)
     audit.event(
@@ -116,11 +130,14 @@ def run_assessment(
         include_answers=include,
         judge_max_docs=settings.judge_max_docs_per_pillar,
         judge_batch_chars=settings.judge_batch_chars,
+        engagement_terms=len(terms),  # a count; the names themselves never reach the audit log
     )
 
-    redactor = Redactor.from_config(redaction_mode, Path(settings.config_dir) / "redaction.yaml")
+    redactor = Redactor.from_config(redaction_mode, Path(settings.config_dir) / "redaction.yaml", terms)
     source = make_source(source_uri, settings)
     docs = ingest(source, settings, audit)
+    # Requested-document checklist (REC-08): matched on the names as delivered, before any name is hidden.
+    requested = match_requested(docs, profile, load_requested_documents(Path(settings.config_dir)))
     if share_safe:
         # Swap names for opaque labels before anything else runs. The original name is recorded here, in the
         # audit log, and nowhere else in the run output.
@@ -128,7 +145,9 @@ def run_assessment(
             audit.event("doc.share_safe_label", doc=d.ref.id, label=share_safe_label(d.ref), name=d.ref.name[:200])
             d.ref = share_safe_ref(d.ref)
     warnings: list[str] = []
-    extra: dict[str, Any] = {"source_uri": source_uri}
+    # Where the documents came from is kept for re-runs, except in a share-safe report: a folder, bucket or Drive
+    # id names the client as surely as a file name does.
+    extra: dict[str, Any] = {} if share_safe else {"source_uri": source_uri}
     if include:
         folder = answers_dir(settings)
         answer_docs = ingest(make_answers_source(folder, settings), settings, audit) if folder.is_dir() else []
@@ -145,6 +164,8 @@ def run_assessment(
     # can never contain an identifier the redaction policy would have hidden from the model.
     for d in docs:
         d.text = redactor.redact(d.text)
+        if terms and not share_safe:  # share-safe names are opaque labels already
+            d.ref = d.ref.model_copy(update={"name": redactor.redact_name(d.ref.name)})
 
     guarded: GuardedLLM | None = None
     if settings.use_llm_judge or settings.use_llm_classifier:
@@ -177,6 +198,15 @@ def run_assessment(
         if not waves.inventory_documents:
             warnings.append("Migration waves: no document was classified as inventory, so no wave plan was produced.")
         audit.event("waves.planned", inventory_docs=len(waves.inventory_documents), systems=waves.total_systems)
+    checklist = build_checklist(requested, {d.ref.id: d.ref.name for d in docs}) if requested else None
+    if checklist is not None:
+        audit.event(
+            "requested_documents",
+            expected=checklist.expected,
+            found=checklist.found,
+            likely=checklist.likely,
+            missing=checklist.missing,
+        )
     usage = guarded.usage_summary() if guarded is not None else None
     if usage:
         extra["llm_usage"] = usage
@@ -192,9 +222,12 @@ def run_assessment(
         overall_score=overall,
         overall_coverage=coverage,
         recommendations=recs,
-        redaction=RedactionSummary(mode=redaction_mode, counts=redactor.summary(), share_safe=share_safe),
+        redaction=RedactionSummary(
+            mode=redaction_mode, counts=redactor.summary(), share_safe=share_safe, engagement_terms=len(terms)
+        ),
         llm_provider=(guarded.name if guarded else "none"),
         migration_waves=waves,
+        requested_documents=checklist,
         extra=extra,
         warnings=warnings + [f"{d.ref.name}: {d.extraction_error}" for d in docs if d.extraction_error],
     )

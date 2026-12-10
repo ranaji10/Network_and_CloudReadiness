@@ -52,6 +52,10 @@ class Settings(BaseSettings):
     # Mark the static prompt prefix (system prompt, untrusted-data preamble, check list; never document
     # text) as cacheable where the provider SDK supports it (Anthropic `cache_control`). No effect on the mock.
     llm_prompt_caching: bool = True
+    # Seconds one model request may take before it is abandoned and the run fails (Gemini adapter). Without a
+    # limit a request the provider never answers stalls the whole assessment: seen on the first LLM-07 runs,
+    # where one call hung for 13 minutes. A judge call on a full batch normally takes under a minute.
+    llm_request_timeout_seconds: int = 300
 
     # --- GCP (read only when provider == gcp or llm_provider == gemini via Vertex) ---
     gcp_project: str = Field(default="", validation_alias="GOOGLE_CLOUD_PROJECT")
@@ -82,6 +86,12 @@ class Settings(BaseSettings):
     # pseudonyms), drops evidence snippets and replaces every document name in the report with an opaque label
     # derived from the document hash. Per run, not a deployment default: `--share-safe` / `share_safe=true`.
     share_safe: bool = False
+    # Engagement term list (GRD-13): names only the operator can know (the client, its sites, its people), replaced
+    # in document text, document names and prompts on top of config/redaction.yaml. A YAML or text file that lives
+    # with the engagement (never in the repository), and/or a JSON list in READINESS_ENGAGEMENT_TERMS. Patterns
+    # are accepted from the file only. See guardrails/terms.py.
+    engagement_terms_file: Path | None = None
+    engagement_terms: list[str] = []
     # Also ingest the tenant's stored questionnaire answers (<workspace>/<tenant>/answers/, AGT-03).
     include_answers: bool = False
     tenant_id: str = "local"
