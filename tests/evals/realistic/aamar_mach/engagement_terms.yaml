@@ -1,0 +1,101 @@
+# SYNTHETIC. Engagement term list for the fictional Aamar Mach pack (GRD-13): the worked example of the file an
+# operator writes for a real engagement, and the list `tests/evals/test_realistic.py` proves is absent from
+# every prompt. A real engagement's file lives with the engagement, never in a repository.
+#
+# How it was built: `readiness suggest-terms <pack>` lists what still looks like a name after redaction; the
+# names of the organisation, its people, sites and own systems were moved here, the rest (technology products,
+# headings, public bodies) was left alone because it is either evidence or not theirs.
+organisation:
+  - Aamar Mach Private Limited
+  - Aamar Mach
+  - AM            # document-id prefix (AM-NET-001); three characters or fewer match exactly as written
+brands:           # the organisation's own products, programmes and in-house systems
+  - MachKart
+  - MachPOS
+  - MachBondhu
+  - MachMiles
+  - MachRider
+  - ColdTrack
+  - FreshEye
+  - TraceNet
+  - ExportDesk
+  - FulfilHub
+  - PriceIntel
+  - SupplierPortal
+  - ChxArchive
+  - Chingri Express
+  - Project Jaal
+  - Operation Ilish
+  - Ilish Tower
+people:
+  - Sohini Banerjee
+  - Debashis Mondal
+  - Kaushik Bose
+  - Imran Hossain
+  - Nilanjana Mukherjee
+  - Rahul Verma
+  - Rajib Halder
+  - Sayan Bhattacharya
+  - Partha Ghosh
+  - Anirban Das
+  - Arindam Chatterjee
+  - Soumya Kanti Dey
+  - Payel Sarkar
+  - Suchismita Pal
+  - Ritika Sen
+  - Tanmoy Saha
+  - Malabika Roy
+  - Tanushree Ghosh
+  - Ankita Jain
+  - Shreya Basu
+  - Moumita Chakraborty
+  - Avik Pramanik
+  - Biswajit Mandal
+  - Debjani Kar
+  - Deepak Kumar
+  - Farhan Ahmed
+  - Sourav Maity
+  - Priya Nair
+  - Subhankar Dutta
+  - Sanjay Agarwal
+  # surnames on their own, as registers abbreviate them ("Halder Aug", "S. Banerjee")
+  - Banerjee
+  - Mondal
+  - Hossain
+  - Mukherjee
+  - Halder
+  - Bhattacharya
+  - Chatterjee
+  - Pramanik
+  - Chakraborty
+vendors:          # local suppliers that identify the client; global technology products are not listed
+  - Vantage Managed Services
+  - Vantage SOC
+  - Vertexa Software Services
+  - Kavach Forensics LLP
+  - Kavach Forensics
+  - Shopwise Retail Systems
+  - Shopwise
+  - EastGrid Data Centres
+  - EastGrid
+  - Sahyadri Colocation
+  - Sahyadri
+  - FrostTech
+sites:
+  - KOL-DC1
+  - MUM-DR1
+  - KOL-HQ
+  - BLR-ENG
+# PDF extraction wraps long names at a hyphen ("kdc1p-" at the end of a line, the rest on the next), so every
+# pattern allows one line break after a hyphen. The first run of this list missed exactly that; the spot check
+# in test_realistic.py found it.
+patterns:
+  sites:
+    - '\b(?:KOL|MUM|BLR|KKD|HAL|PDP|DNK|GHY|BBS|PAT|GGN|BWD|BEN|KHQ|CHX)P?(?:-\n?[A-Z0-9]+)+\b'
+    - '(?i)\bst\d{3}(?:-\n?[a-z0-9]+)*\b'                  # store codes
+  hosts:
+    - '(?i)\b(?:kdc1|mdr1|khq)[a-z]?\b(?:-\n?[a-z0-9]+)*'
+    - '(?i)\b(?:kkd|hal|pdp|dnk|ghy|bbs|pat|blr|ggn|bwd|ben|chx)p?(?:-\n?[a-z0-9]+)+\b'
+    - '(?i)\b(?:fg|dc1|tnsc|tape|origin|ot)(?:-\n?[a-z0-9]+)+\b'
+  projects:
+    - '\bam(?:-\n?[a-z0-9]+)+\b'                           # cloud project ids

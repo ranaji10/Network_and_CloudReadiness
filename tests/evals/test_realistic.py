@@ -93,3 +93,41 @@ def test_wave_plan_counts_systems_not_lines_and_share_safe_carries_no_text(runs)
     dumped = report.model_dump_json()
     for leaked in ("Aamar", "aamarmach", "MachKart", "ColdTrack", "kdc1p-", "Chatterjee", "AM-NET-0", "Oracle EBS"):
         assert leaked not in dumped, leaked
+
+
+@needs_pack
+def test_engagement_terms_keep_every_listed_name_out_of_prompts_and_reports(tmp_path):
+    """GRD-13 on the realistic pack: with the pack's term list in force, no listed name reaches a judge or
+    classifier prompt, a document name or the report, and the verdicts do not move (names are not evidence)."""
+    from readiness.adapters.llm.mock import MockLLM
+    from readiness.guardrails.terms import EngagementTerms
+
+    terms_file = HERE / "engagement_terms.yaml"
+    terms = EngagementTerms.from_file(terms_file)
+    mock = MockLLM()
+    settings = Settings(
+        _env_file=None,
+        workspace_dir=tmp_path,
+        config_dir=DEFAULT_CONFIG_DIR,
+        engagement_terms_file=terms_file,
+        use_llm_judge=True,
+        use_llm_classifier=True,
+    )
+    report, md = run_assessment(str(PACK), settings, "default", llm=mock, write_outputs=False)
+    assert len(mock.calls) >= 10 and report.redaction.engagement_terms == len(terms)
+    sent = "\n".join(system + "\n" + prompt for system, prompt in mock.calls)
+    rendered = md + report.model_dump_json(exclude={"documents": {"__all__": {"uri"}}, "extra": {"source_uri"}})
+    tolerant, exact = terms._regexes()  # the redactor's own matchers: every surface must have gone through them
+    assert tolerant is not None and exact is not None
+    for where, text in (("prompt", sent), ("report", rendered)):
+        for matcher in (tolerant, exact, *(p for p, _ in terms.patterns)):
+            found = matcher.search(text)
+            assert found is None, (where, found.group(0))
+        # and an independent spot check that does not rely on those matchers
+        lowered = text.lower()
+        for leaked in ("aamar", "machkart", "coldtrack", "banerjee", "chatterjee", "kdc1p-", "kol-dc1", "am-analytics"):
+            assert leaked not in lowered, (where, leaked)
+    assert sum(n for k, n in report.redaction.counts.items() if k.startswith("term:")) > 10_000
+    # the mock judge answers "unknown", so these are the rule verdicts: unchanged by hiding the names
+    agreement = compare(report, KEY)
+    assert agreement.exact_ratio >= MIN_EXACT and agreement.over_claims <= MAX_OVER_CLAIMS

@@ -82,6 +82,12 @@ class Settings(BaseSettings):
     # pseudonyms), drops evidence snippets and replaces every document name in the report with an opaque label
     # derived from the document hash. Per run, not a deployment default: `--share-safe` / `share_safe=true`.
     share_safe: bool = False
+    # Engagement term list (GRD-13): names only the operator can know (the client, its sites, its people), replaced
+    # in document text, document names and prompts on top of config/redaction.yaml. A YAML or text file that lives
+    # with the engagement (never in the repository), and/or a JSON list in READINESS_ENGAGEMENT_TERMS. Patterns
+    # are accepted from the file only. See guardrails/terms.py.
+    engagement_terms_file: Path | None = None
+    engagement_terms: list[str] = []
     # Also ingest the tenant's stored questionnaire answers (<workspace>/<tenant>/answers/, AGT-03).
     include_answers: bool = False
     tenant_id: str = "local"

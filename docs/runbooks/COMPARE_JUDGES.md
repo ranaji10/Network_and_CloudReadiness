@@ -9,6 +9,10 @@ redaction rules do not remove names of people, organisations, sites or unqualifi
 the fictional pack left the company name in 642 places), so no client pack goes through this until GRD-04 is
 signed off. `READINESS_ALLOW_LLM_EGRESS` stays `false` everywhere except the shell you run this in.
 
+For the fictional pack, run with its term list so the comparison is made on the text a model would really be
+given: `export READINESS_ENGAGEMENT_TERMS_FILE=tests/evals/realistic/aamar_mach/engagement_terms.yaml`
+(`docs/runbooks/REDACTION_REVIEW.md`).
+
 ## What is compared
 
 Same pack, same answer key, same prompts, same documents selected per pillar (the selection is deterministic).

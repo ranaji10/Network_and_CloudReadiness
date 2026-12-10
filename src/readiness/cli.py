@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 import typer
 
 from readiness.config import get_settings
+from readiness.guardrails.terms import EngagementTermsError
 
 if TYPE_CHECKING:
     from readiness.models import AssessmentReport
@@ -49,6 +50,13 @@ def assess(
         "--include-answers/--no-include-answers",
         help="Also score the questionnaire answers stored with `readiness answer` (default: READINESS_INCLUDE_ANSWERS)",
     ),
+    terms_file: Path | None = typer.Option(
+        None,
+        "--terms-file",
+        help="Engagement term list: client, site and people names to replace in text, document names and prompts "
+        "(YAML or one name per line; default: READINESS_ENGAGEMENT_TERMS_FILE)",
+    ),
+    term: list[str] | None = typer.Option(None, "--term", help="One more name to replace (repeatable)"),
     print_md: bool = typer.Option(True, "--print/--no-print", help="Print the markdown report"),
     pdf: bool = typer.Option(False, "--pdf", help="Also write report.pdf to the run folder (needs the `pdf` extra)"),
 ):
@@ -68,8 +76,15 @@ def assess(
         overrides["include_answers"] = include_answers
     if out:
         overrides["workspace_dir"] = out
+    if terms_file is not None:
+        overrides["engagement_terms_file"] = terms_file
     settings = get_settings(**overrides)
-    report, md = run_assessment(source, settings, profile)
+    if term:
+        settings = settings.model_copy(update={"engagement_terms": [*settings.engagement_terms, *term]})
+    try:
+        report, md = run_assessment(source, settings, profile)
+    except EngagementTermsError as exc:
+        raise typer.BadParameter(str(exc)) from exc
     if print_md:
         typer.echo(md)
     run_dir = Path(settings.workspace_dir) / settings.tenant_id / report.id
@@ -179,14 +194,73 @@ def controls(term: str):
         typer.echo(f"{c['id']:10} {c['title']}  ({len(c['questions'])} CAIQ questions)")
 
 
+def _cli_terms(terms_file: Path | None, term: list[str] | None):
+    """Engagement terms for the review commands: the file (flag, else the setting), the setting's inline list,
+    then any --term."""
+    from readiness.pipeline import engagement_terms
+
+    settings = get_settings(**({"engagement_terms_file": terms_file} if terms_file is not None else {}))
+    try:
+        return settings, engagement_terms(settings).extend(term or [])
+    except EngagementTermsError as exc:
+        raise typer.BadParameter(str(exc)) from exc
+
+
 @app.command()
-def redact(path: Path, mode: str = "pseudonymize"):
-    """Show what the redactor would do to a text file (useful to tune config/redaction.yaml)."""
+def redact(
+    path: Path,
+    mode: str = "pseudonymize",
+    terms_file: Path | None = typer.Option(None, "--terms-file", help="Engagement term list (YAML or text)"),
+    term: list[str] | None = typer.Option(None, "--term", help="One more name to replace (repeatable)"),
+):
+    """Show what the redactor would do to a text file (useful to tune config/redaction.yaml and a terms file)."""
     from readiness.guardrails.redaction import Redactor
 
-    r = Redactor.from_config(mode, get_settings().config_dir / "redaction.yaml")
+    settings, terms = _cli_terms(terms_file, term)
+    r = Redactor.from_config(mode, settings.config_dir / "redaction.yaml", terms)
     typer.echo(r.redact(path.read_text(errors="replace")))
     typer.echo(json.dumps(r.summary()), err=True)
+
+
+@app.command("suggest-terms")
+def suggest_terms_cmd(
+    source: str = typer.Argument(..., help="Folder path or source URI of the document pack under review"),
+    terms_file: Path | None = typer.Option(None, "--terms-file", help="Terms already listed; their matches are hidden"),
+    term: list[str] | None = typer.Option(None, "--term", help="One more name already listed (repeatable)"),
+    min_count: int = typer.Option(3, help="Show a candidate only when it occurs at least this often"),
+    top: int = typer.Option(40, help="Candidates per group"),
+):
+    """List what still looks like a name after redaction, as a draft terms file (the GRD-04 review aid).
+
+    Reads the pack exactly as an assessment would, redacts it with config/redaction.yaml and the terms given, and
+    prints the most frequent capitalised phrases, host-like tokens and code families that remain, as commented
+    YAML. Nothing is written or sent anywhere; the output goes to this terminal only. Uncomment what is a name
+    of the client, its people, sites or systems, run again, and repeat until nothing of theirs is left. Leave
+    technology product names alone: they are evidence."""
+    import yaml
+
+    from readiness.adapters.registry import make_source
+    from readiness.guardrails.audit import AuditLog
+    from readiness.guardrails.redaction import Redactor, default_rules_path
+    from readiness.guardrails.terms import suggest_terms
+    from readiness.pipeline import ingest
+
+    settings, terms = _cli_terms(terms_file, term)
+    rules = settings.config_dir / "redaction.yaml"
+    redactor = Redactor.from_config("pseudonymize", rules, terms)
+    docs = ingest(make_source(source, settings), settings, AuditLog(None, "suggest-terms", settings.tenant_id))
+    texts = [redactor.redact(d.text) for d in docs] + [redactor.redact_name(d.ref.name) for d in docs]
+    stopwords = (yaml.safe_load((rules if rules.exists() else default_rules_path()).read_text()) or {}).get(
+        "suggest_stopwords", []
+    )
+    found = suggest_terms(texts, stopwords, min_count, top)
+    typer.echo(f"# {len(docs)} document(s) read; {len(terms)} term(s) and pattern(s) already in force.")
+    typer.echo("# Candidates that survive redaction (occurrences). Uncomment the ones that are names.")
+    for group, category in (("phrases", "organisation"), ("hosts", "hosts"), ("codes", "sites")):
+        typer.echo(f"{category}:  # from {group}; move each name to the category it belongs to")
+        for value, n in found[group]:
+            typer.echo(f"  # - {json.dumps(value, ensure_ascii=False)}  # {n}")
+    typer.echo(json.dumps({"redaction_counts": redactor.summary()}), err=True)
 
 
 @app.command()

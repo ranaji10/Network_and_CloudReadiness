@@ -21,6 +21,16 @@
       },
       "AssessRequest": {
         "properties": {
+          "engagement_terms": {
+            "default": [],
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Engagement Terms",
+            "type": "array"
+          },
           "include_answers": {
             "default": false,
             "title": "Include Answers",
@@ -54,6 +64,13 @@
       },
       "Body_create_from_upload_assessments_upload_post": {
         "properties": {
+          "engagement_terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Engagement Terms",
+            "type": "array"
+          },
           "files": {
             "items": {
               "contentMediaType": "application/octet-stream",
@@ -71,6 +88,13 @@
       },
       "Body_create_job_from_upload_jobs_upload_post": {
         "properties": {
+          "engagement_terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Engagement Terms",
+            "type": "array"
+          },
           "files": {
             "items": {
               "contentMediaType": "application/octet-stream",
@@ -128,6 +152,16 @@
       },
       "RerunRequest": {
         "properties": {
+          "engagement_terms": {
+            "default": [],
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Engagement Terms",
+            "type": "array"
+          },
           "include_evidence_snippets": {
             "default": false,
             "title": "Include Evidence Snippets",

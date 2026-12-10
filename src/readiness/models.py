@@ -196,6 +196,7 @@ class RedactionSummary(BaseModel):
     mode: str
     counts: dict[str, int] = {}
     share_safe: bool = False  # mask mode, no snippets, opaque document labels (GRD-09)
+    engagement_terms: int = 0  # how many operator-supplied names and patterns were in force (GRD-13); never the names
 
 
 class WaveSystem(BaseModel):

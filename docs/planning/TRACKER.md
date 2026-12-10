@@ -12,14 +12,14 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 | API | API and UI | 1 | 1 | 0 | 6 | 8 |
 | DOC | Docs and governance | 0 | 0 | 0 | 7 | 7 |
 | FND | Foundation | 0 | 0 | 0 | 8 | 8 |
-| GRD | Guardrails | 5 | 1 | 0 | 7 | 13 |
+| GRD | Guardrails | 5 | 0 | 0 | 8 | 13 |
 | INF | Infrastructure | 3 | 0 | 0 | 8 | 11 |
 | ING | Ingestion | 3 | 0 | 0 | 8 | 11 |
 | LLM | Model providers | 2 | 1 | 0 | 4 | 7 |
 | MIG | Portability and migration | 3 | 0 | 0 | 2 | 5 |
 | REC | Recommendations | 0 | 1 | 0 | 7 | 8 |
 | SCR | Scoring | 2 | 0 | 0 | 9 | 11 |
-| **All** | | 20 | 4 | 0 | 70 | 94 |
+| **All** | | 20 | 3 | 0 | 71 | 94 |
 
 ## By phase
 
@@ -33,7 +33,7 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `done` **SCR-10** Realistic-pack answer key and validity eval (claude-code)
 - `done` **SCR-11** Evidence quality in the rule engine (home document classes, incidental mentions, stated gaps) (claude-code)
 
-### Phase 7: Client-ready security (do second) (3/11 done)
+### Phase 7: Client-ready security (do second) (4/11 done)
 
 - `todo` **GRD-04** Review redaction output on a real document pack before enabling egress
 - `todo` **GRD-05** Optional Presidio-based PII detection
@@ -42,7 +42,7 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `done` **GRD-10** API requests cannot read server-local paths or another tenant's data through source_uri (claude-code)
 - `done` **GRD-11** System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) (claude-code)
 - `todo` **GRD-12** Independent security review before the first client
-- `in_progress` **GRD-13** Engagement term list (client, brand, site and people names redacted from text and file names) (claude-cowork)
+- `done` **GRD-13** Engagement term list (client, brand, site and people names redacted from text and file names) (claude-cowork)
 - `todo` **INF-04** IAP in front of Cloud Run
 - `todo` **INF-08** Monitoring, alerting and uptime check for the API
 - `done` **INF-11** Dependency-bump safety net in CI (all extras, real-format extraction regression) (claude-code)
@@ -217,7 +217,7 @@ Owner hint: src/readiness/guardrails, config/redaction.yaml, docs/security
 | GRD-10 | API requests cannot read server-local paths or another tenant's data through source_uri | done | 7 | claude-code | claude/festive-mayer-h8sisu | API-02 | POST /assessments and /jobs refuse file sources and the deployment's own buckets unless the operator allows a root; cross-tenant test in test_api.py |
 | GRD-11 | System-access check parses the code (shell-outs, dynamic imports, HTTP clients outside adapters) | done | 7 | claude-code | claude/festive-mayer-h8sisu | DOC-07 | os.system, os.popen, importlib.import_module, __import__ and HTTP client imports under src/readiness outside adapters fail make check |
 | GRD-12 | Independent security review before the first client | todo | 7 |  |  | GRD-10, INF-04 | external reviewer tests the hosted API (authn, tenant isolation, upload parsing); findings closed or accepted in an ADR |
-| GRD-13 | Engagement term list (client, brand, site and people names redacted from text and file names) | in_progress | 7 | claude-cowork | claude/gate-b-engagement-terms | GRD-01 | operator supplies the names for an engagement (file or flag); they are pseudonymised in text, document names and prompts; none of them appears in a prompt on the realistic pack |
+| GRD-13 | Engagement term list (client, brand, site and people names redacted from text and file names) | done | 7 | claude-cowork | claude/gate-b-engagement-terms | GRD-01 | operator supplies the names for an engagement (file or flag); they are pseudonymised in text, document names and prompts; none of them appears in a prompt on the realistic pack |
 
 ### INF: Infrastructure
 

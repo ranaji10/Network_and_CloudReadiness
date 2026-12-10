@@ -228,6 +228,11 @@ def render(report: AssessmentReport) -> str:
         + (", ".join(f"{k}={v}" for k, v in report.redaction.counts.items()) or "none")
         + ". No document content is stored in logs; see docs/security/DATA_HANDLING_POLICY.md."
     )
+    if report.redaction.engagement_terms:
+        lines.append(
+            f"\n{report.redaction.engagement_terms} engagement term(s) supplied by the operator were replaced in "
+            "document text, document names and prompts (counts above as `term:<category>`)."
+        )
     if report.redaction.share_safe:
         lines.append(
             "\n**Rendered share-safe.** Identifiers are masked (not pseudonymised), evidence snippets are omitted "

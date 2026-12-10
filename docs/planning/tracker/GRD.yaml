@@ -37,7 +37,7 @@ stories:
     branch: ""
     depends_on: [GRD-01]
     acceptance: "readiness redact run on a real pack; gaps fixed in config/redaction.yaml; sign-off ADR written"
-    notes: "rehearsed on the fictional Aamar Mach pack 2026-12-01: IPs (1,852), FQDNs (307), phones and e-mails are replaced, but the organisation name survives 642 times, unqualified host names 843, site codes 1,210, product names 582, project ids 104, plus owner and approver names. Not ready for a real model on client text. Closing it needs GRD-13 (and GRD-05), then the review on a real pack and the sign-off ADR"
+    notes: "rehearsed on the fictional Aamar Mach pack 2026-12-01: IPs (1,852), FQDNs (307), phones and e-mails are replaced, but the organisation name survives 642 times, unqualified host names 843, site codes 1,210, product names 582, project ids 104, plus owner and approver names. Not ready for a real model on client text. Closing it needs GRD-13 (and GRD-05), then the review on a real pack and the sign-off ADR. 2026-12-10: GRD-13 is done and re-rehearsed on the fictional pack (every listed name gone from prompts and reports; the review procedure is docs/runbooks/REDACTION_REVIEW.md). Still open: the same review on a real pack and its sign-off ADR, which need a real engagement"
   - id: GRD-05
     title: Optional Presidio-based PII detection
     status: todo
@@ -112,10 +112,10 @@ stories:
     notes: ""
   - id: GRD-13
     title: Engagement term list (client, brand, site and people names redacted from text and file names)
-    status: in_progress
+    status: done
     phase: 7
     owner: claude-cowork
     branch: claude/gate-b-engagement-terms
     depends_on: [GRD-01]
     acceptance: "operator supplies the names for an engagement (file or flag); they are pseudonymised in text, document names and prompts; none of them appears in a prompt on the realistic pack"
-    notes: "found by the GRD-04 rehearsal: regex rules cannot know a client's own names. Cheap and deterministic; complements GRD-05 (NER)"
+    notes: "terms file (YAML or text) and --term / READINESS_ENGAGEMENT_TERMS / API engagement_terms; literal names match whole, in any case and separator form, and share one pseudonym; operator-only patterns for host and site families; replaced in text, document names and prompts in every mode; `readiness suggest-terms` drafts the list from what survives redaction. On the fictional pack an 81-entry list replaces 14,596 occurrences, no listed name reaches a prompt or the report, and agreement with the answer key is unchanged (46/59). Runbook: docs/runbooks/REDACTION_REVIEW.md"

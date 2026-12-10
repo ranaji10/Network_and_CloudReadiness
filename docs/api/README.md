@@ -34,5 +34,11 @@ pipeline at a path on the server (403) unless the operator mounted a document sh
 `s3://` sources; the tool's workspace is never listed or read by any surface. Error responses carry a fixed message
 or the error type, never server paths or the text of an unexpected exception.
 
+Engagement terms (GRD-13): every create endpoint and `rerun` accepts `engagement_terms`, the names to replace in
+text, document names and prompts for that run, on top of the deployment's own list: a JSON array in the body of
+`POST /assessments`, `/jobs` and `/assessments/{id}/rerun`, a repeated form field on the upload endpoints (never
+a query parameter, so the names stay out of access logs). At most 500 literal names of at most 120 characters;
+the report states how many were in force, never which. They are not stored with a run: send them again on `rerun`.
+
 Async jobs run inside the API process; on Cloud Run the service is deployed with CPU always allocated so a job
 finishes after the response. A queue-backed worker for very large packs is a later story.

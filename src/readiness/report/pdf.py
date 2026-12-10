@@ -310,6 +310,11 @@ def render_pdf(report: AssessmentReport) -> bytes:
         f"Redaction mode {report.redaction.mode}; LLM provider {report.llm_provider}. Redaction counts: {counts}. "
         "No document content is stored in logs; see docs/security/DATA_HANDLING_POLICY.md."
     )
+    if report.redaction.engagement_terms:
+        doc.para(
+            f"{report.redaction.engagement_terms} engagement term(s) supplied by the operator were replaced in "
+            "document text, document names and prompts."
+        )
     if share_safe:
         doc.para("This is a share-safe rendering: document names are withheld throughout.", style="B")
     usage = report.extra.get("llm_usage")

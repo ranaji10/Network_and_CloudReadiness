@@ -375,6 +375,15 @@ see redacted text. In `pseudonymize` mode with `READINESS_PROVIDER=local`, the t
 is written to `pseudonym_mapping.local.json` in the run folder and nowhere else. Counts per rule appear in
 the report's data-handling section.
 
+**Engagement terms (GRD-13).** `READINESS_ENGAGEMENT_TERMS_FILE` (per run: `--terms-file`, `--term`; API
+`engagement_terms`) names a YAML or text file of names only the operator can know: categories of literal
+names plus an optional `patterns:` section of regular expressions per category. They are replaced after the
+rules above, in every mode, in document text, document names and prompts; the category is the placeholder
+(`organisation` gives `<org-NN>`, `people` `<person-NN>`, `sites` `<site-NN>`, `hosts`, `projects`, `brands`,
+`vendors`; any other name is used as written). Counts appear as `term:<placeholder>`. The file is never part of
+this repository. `suggest_stopwords` in `config/redaction.yaml` only trims the candidate list of
+`readiness suggest-terms`; it has no effect on redaction. Procedure: `docs/runbooks/REDACTION_REVIEW.md`.
+
 `READINESS_SHARE_SAFE=true` (per run: `readiness assess --share-safe`, API `share_safe=true`) overrides the
 mode with `mask`, switches snippets off and replaces document names in the report with `doc-<hash>` labels;
 see `docs/security/DATA_HANDLING_POLICY.md`, "Sharing a report outside the tenant".
