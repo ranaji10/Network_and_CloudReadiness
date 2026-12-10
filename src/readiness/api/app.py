@@ -4,6 +4,7 @@ also decide the tenant every report is stored under.
 GET  /                       minimal web UI
 GET  /healthz
 GET  /profiles
+GET  /profiles/{id}/requested-documents   the documents to ask a client for under that profile (REC-08)
 POST /assessments            assess a source_uri synchronously -> report
 POST /assessments/upload     assess uploaded files synchronously -> report
     `share_safe=true` (body field or query parameter; also on /jobs and /jobs/upload) renders a report fit to
@@ -57,8 +58,9 @@ from readiness.questionnaire import (
     store_answers,
     validate_run_id,
 )
+from readiness.recommend.checklist import expected_for, load_requested_documents
 from readiness.report.pdf import PdfExportUnavailableError, render_pdf
-from readiness.scoring.profiles import list_profiles
+from readiness.scoring.profiles import list_profiles, load_profile
 
 app = FastAPI(title="Network & Cloud Readiness Assessor", version=__version__)
 STATIC = Path(__file__).resolve().parent / "static"
@@ -151,6 +153,17 @@ def healthz():
 @app.get("/profiles", dependencies=[Depends(auth)])
 def profiles(settings: Settings = Depends(settings_dep)):
     return [p.model_dump() for p in list_profiles(settings.config_dir)]
+
+
+@app.get("/profiles/{profile_id}/requested-documents", dependencies=[Depends(auth)])
+def requested_documents(profile_id: str, settings: Settings = Depends(settings_dep)):
+    """The documents a client is asked for under this profile (REC-08): what to request before an assessment."""
+    try:
+        profile = load_profile(settings.config_dir, profile_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "unknown profile") from exc
+    expected = expected_for(profile, load_requested_documents(settings.config_dir))
+    return [d.model_dump(include={"id", "title", "area", "contains"}) for d in expected]
 
 
 # ---------------------------------------------------------------------------

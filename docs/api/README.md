@@ -12,6 +12,7 @@ bump the minor version before 1.0 and the major version after; see `docs/plannin
 | `GET /` | Minimal web UI |
 | `GET /healthz` | Liveness, unauthenticated |
 | `GET /profiles` | Scoring profiles available on this deployment |
+| `GET /profiles/{id}/requested-documents` | The documents to ask a client for under that profile: id, title, area and what each should contain (REC-08) |
 | `POST /assessments` | Assess a `source_uri` (`gs://`, `s3://`, `gdrive://`; `file://` only inside a folder the operator listed in `READINESS_API_FILE_ROOTS`, none by default) |
 | `POST /assessments/upload` | Assess uploaded files |
 | `POST /jobs`, `POST /jobs/upload` | Same, but in the background; returns a job record (202) |

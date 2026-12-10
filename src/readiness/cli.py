@@ -173,6 +173,26 @@ def profiles():
         typer.echo(f"{p.id:16} {p.name}  domains={[d.id for d in p.domains]}")
 
 
+@app.command("request-list")
+def request_list(
+    profile: str = typer.Option("default", help="Scoring profile id from config/profiles"),
+    out: Path | None = typer.Option(None, help="Write the Markdown list to this file instead of printing it"),
+):
+    """The documents to ask a client for before an assessment under this profile (REC-08), as Markdown."""
+    from readiness.recommend.checklist import load_requested_documents, render_request_list
+    from readiness.scoring.profiles import load_profile
+
+    settings = get_settings()
+    text = render_request_list(
+        load_profile(settings.config_dir, profile), load_requested_documents(settings.config_dir)
+    )
+    if out:
+        out.write_text(text)
+        typer.echo(f"wrote {out}", err=True)
+    else:
+        typer.echo(text)
+
+
 @app.command()
 def checks(domain: str = typer.Argument("network_security")):
     """List checks in a scoring domain."""

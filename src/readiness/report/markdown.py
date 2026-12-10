@@ -118,6 +118,44 @@ def stated_weakness_lines(report: AssessmentReport) -> list[str]:
     return lines
 
 
+REQUESTED_STATUS = {"found": "FOUND", "likely": "LIKELY", "missing": "NOT FOUND"}
+# One text for Markdown and PDF, so they cannot drift.
+REQUESTED_NOTE = (
+    "FOUND: a file whose name matches. LIKELY: no file name matched, but a document of the right kind opens "
+    "with a matching heading. NOT FOUND: neither; a topic covered inside a broader document shows as not found "
+    "here even though the checks may still have read its content. If a document does not exist, say so: that "
+    "is an answer too."
+)
+
+
+def requested_document_lines(report: AssessmentReport) -> list[str]:
+    """Section 2a: which of the requested documents the pack holds (REC-08). Empty without a checklist."""
+    rd = report.requested_documents
+    if rd is None or not rd.items:
+        return []
+    lines = ["\n### 2a. Requested documents\n"]
+    lines.append(
+        f"The `{report.profile}` profile expects {rd.expected} kinds of document: **{rd.found} found**, "
+        f"{rd.likely} likely, **{rd.missing} not found**. {REQUESTED_NOTE}\n"
+    )
+    missing = [i for i in rd.items if i.status == "missing"]
+    if missing:
+        lines.append("**Not found: please provide, or confirm they do not exist**\n")
+        lines.append("| Requested document | Area | What it should contain |")
+        lines.append("|---|---|---|")
+        for i in missing:
+            lines.append(f"| {_cell(i.title)} | {_cell(i.area)} | {_cell(i.contains)} |")
+        lines.append("")
+    present = [i for i in rd.items if i.status != "missing"]
+    if present:
+        lines.append("| Requested document | Status | Matched by |")
+        lines.append("|---|---|---|")
+        for i in present:
+            names = ", ".join(i.documents[:3]) + (", …" if len(i.documents) > 3 else "")
+            lines.append(f"| {_cell(i.title)} | {REQUESTED_STATUS[i.status]} | {_cell(names)} |")
+    return lines
+
+
 def render(report: AssessmentReport) -> str:
     lines: list[str] = []
     lines.append("# Network, Cloud & Agentic-AI Readiness Assessment\n")
@@ -158,6 +196,7 @@ def render(report: AssessmentReport) -> str:
             f"\n{n_ans} questionnaire answer(s) from {n_docs} answer document(s) stored in the tenant workspace "
             "were included as evidence (source `answers`). Only the answer text is scored, not the questions."
         )
+    lines.extend(requested_document_lines(report))
     lines.append("\n## 3. Detailed findings\n")
     for d in report.domains:
         lines.append(f"### {d.name} — {d.score:.0f}/100 (grade {d.grade}, coverage {d.coverage:.0f}%)\n")

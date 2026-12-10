@@ -8,6 +8,7 @@ Full field reference: `docs/architecture/CONFIG_REFERENCE.md`.
 | `profiles/*.yaml` | Which domains count, their weights, grade thresholds, signal rules, provider preference | `readiness.scoring.profiles.load_profile` |
 | `scoring/*.yaml` | One domain per file: pillars with weights, checks with points, signals and CCM control ids | `readiness.scoring.profiles.load_domain` |
 | `recommendations/catalog.yaml` | One entry per check id: the action, effort, impact and GCP / AWS / open-source / process options | `readiness.recommend.engine.load_catalog` |
+| `requested_documents.yaml` | The 44 documents a client is asked for, with the file-name patterns that recognise them; drives `readiness request-list` and section 2a of every report (REC-08) | `readiness.recommend.checklist.load_requested_documents` |
 | `recommendations/waves.yaml` | Migration waves (quick wins, core, legacy): the signals that place an inventory row in a wave, the default wave and the per-wave row cap; used by profiles with `migration_waves: true` | `readiness.recommend.waves.load_wave_config` |
 | `redaction.yaml` | Regex rules for secrets, PII and identifiers, applied before anything leaves the process | `readiness.guardrails.redaction.Redactor.from_config` |
 

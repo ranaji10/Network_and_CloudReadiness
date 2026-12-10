@@ -19,7 +19,13 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 from readiness.models import AssessmentReport, CheckResult, CheckStatus
-from readiness.report.markdown import COST_BAND_LEGEND, SCORING_METHOD, stated_weaknesses
+from readiness.report.markdown import (
+    COST_BAND_LEGEND,
+    REQUESTED_NOTE,
+    REQUESTED_STATUS,
+    SCORING_METHOD,
+    stated_weaknesses,
+)
 
 if TYPE_CHECKING:
     from fpdf import FPDF
@@ -208,6 +214,26 @@ def render_pdf(report: AssessmentReport) -> bytes:
         doc.note("Share-safe report: document names are withheld; only classes and sources are listed.")
     doc_rows = [[alias.get(r.name, r.name), report.document_classes.get(r.id, "-"), r.source] for r in report.documents]
     doc.table(["Document", "Class", "Source"], doc_rows, (60, 25, 15), ("L", "L", "L"))
+
+    # 2a. Requested documents (REC-08)
+    rd = report.requested_documents
+    if rd is not None and rd.items:
+        doc.heading("2a. Requested documents", 3)
+        doc.para(
+            f"The {report.profile} profile expects {rd.expected} kinds of document: {rd.found} found, "
+            f"{rd.likely} likely, {rd.missing} not found. {REQUESTED_NOTE}"
+        )
+        missing = [[i.title, i.area, i.contains] for i in rd.items if i.status == "missing"]
+        if missing:
+            doc.para("Not found: please provide, or confirm they do not exist", style="B")
+            doc.table(["Requested document", "Area", "What it should contain"], missing, (32, 16, 52), ("L", "L", "L"))
+        present = [
+            [i.title, REQUESTED_STATUS[i.status], ", ".join(alias.get(n, n) for n in i.documents[:3])]
+            for i in rd.items
+            if i.status != "missing"
+        ]
+        if present:
+            doc.table(["Requested document", "Status", "Matched by"], present, (40, 14, 46), ("L", "L", "L"))
 
     # 3. Detailed findings
     doc.heading("3. Detailed findings", 2)

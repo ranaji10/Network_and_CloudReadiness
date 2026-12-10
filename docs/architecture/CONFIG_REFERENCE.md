@@ -351,6 +351,27 @@ Output: `AssessmentReport.migration_waves` (`MigrationWavePlan`: `waves[]` with 
 the switch is on but no inventory document exists, `inventory_documents` is empty, the report carries a
 warning and the Markdown shows a one-line note instead of the section.
 
+## Requested documents (`config/requested_documents.yaml`)
+
+The list of documents a client is asked for (REC-08), 44 today, grouped by area. `readiness request-list
+--profile <id>` (or `GET /profiles/<id>/requested-documents`) prints it as a checklist to send before the
+assessment; every report then says, in section 2a, which of them the pack holds.
+
+| Field | Meaning |
+|---|---|
+| `id` | `RD-<AREA>-<nn>`, stable |
+| `title`, `area` | what the client is asked for, and the heading it is listed under |
+| `domains` | scoring domains that need the document. A profile *expects* it when it scores at least one of them, so `security_only` asks for fewer documents than `default` |
+| `contains` | one line on what it should hold; shown in the request list and next to every missing document |
+| `match` | regular expressions, case-insensitive. Against the file name (folder and extension dropped, separators turned into spaces): **FOUND**. Otherwise against the first 400 characters of a document classified as one of `classes`: **LIKELY**. Otherwise **NOT FOUND** |
+| `classes` | document classes such a document normally gets; they limit the LIKELY match |
+
+Matching runs on the names as delivered, before redaction; the report shows the matched documents by whatever
+name the run may show (the real name, a pseudonym from the engagement term list, or the opaque label of a
+share-safe report). The checklist never changes a score: it is about what was delivered, the checks are about
+what it says. To add a document, add an entry and run `make test` (a test checks that every entry is found by
+a file named after its own title and that no pattern is loose enough to satisfy many entries at once).
+
 ## Redaction rules (`config/redaction.yaml`)
 
 Top level: `version` and `rules` (list, applied in file order). Rule fields:

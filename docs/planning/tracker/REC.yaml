@@ -67,10 +67,10 @@ stories:
     notes: "only tables with a system column and a sizing/placement column are read; Aamar Mach pack 1,930 -> 242 systems (237 in the CMDB export); share-safe reports show system-NNN, checked for leaked names in test_realistic.py"
   - id: REC-08
     title: Requested-document checklist (which expected documents are missing from the pack)
-    status: in_progress
+    status: done
     phase: 4
     owner: claude-cowork
     branch: claude/gate-b-engagement-terms
     depends_on: [ING-10]
     acceptance: "report lists the document types each profile expects and marks the ones not found"
-    notes: ""
+    notes: "config/requested_documents.yaml holds the 44 requested documents (the list the fictional pack was written against); a profile expects those its domains need; FOUND by file name, LIKELY by the opening heading of a document of the right class, otherwise NOT FOUND, in report section 2a (Markdown and PDF) with what each missing document should contain. `readiness request-list` and GET /profiles/{id}/requested-documents give the list to send a client first. On the fictional pack all 44 are found, each matched to its own document"

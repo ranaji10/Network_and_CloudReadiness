@@ -131,3 +131,16 @@ def test_engagement_terms_keep_every_listed_name_out_of_prompts_and_reports(tmp_
     # the mock judge answers "unknown", so these are the rule verdicts: unchanged by hiding the names
     agreement = compare(report, KEY)
     assert agreement.exact_ratio >= MIN_EXACT and agreement.over_claims <= MAX_OVER_CLAIMS
+
+
+@needs_pack
+def test_every_requested_document_is_found_in_the_pack_it_was_written_against(runs):
+    """REC-08: the pack was written to the 44-document request list, one document per item (the utilisation
+    report is two files). Each item must be found by file name, and matched to its own document only."""
+    rd = runs["default"].requested_documents
+    assert rd is not None and (rd.expected, rd.found, rd.likely, rd.missing) == (44, 44, 0, 0)
+    for item in rd.items:
+        ids = {name.rsplit("/", 1)[-1].split("_", 1)[0] for name in item.documents}
+        assert len(ids) == 1, (item.id, item.documents)
+    matched = [name for item in rd.items for name in item.documents]
+    assert len(matched) == len(set(matched)) == 45  # no document satisfies two requests

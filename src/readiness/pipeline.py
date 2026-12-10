@@ -26,6 +26,7 @@ from readiness.ingestion.extract import extract_document
 from readiness.models import AssessmentReport, DocClass, ExtractedDocument, RedactionSummary
 from readiness.ports import DocumentSource, LLMProvider
 from readiness.questionnaire import answers_dir, evidence_text, is_answers_document
+from readiness.recommend.checklist import build_checklist, load_requested_documents, match_requested
 from readiness.recommend.engine import recommend
 from readiness.recommend.waves import load_wave_config, plan_waves
 from readiness.report.markdown import render
@@ -135,6 +136,8 @@ def run_assessment(
     redactor = Redactor.from_config(redaction_mode, Path(settings.config_dir) / "redaction.yaml", terms)
     source = make_source(source_uri, settings)
     docs = ingest(source, settings, audit)
+    # Requested-document checklist (REC-08): matched on the names as delivered, before any name is hidden.
+    requested = match_requested(docs, profile, load_requested_documents(Path(settings.config_dir)))
     if share_safe:
         # Swap names for opaque labels before anything else runs. The original name is recorded here, in the
         # audit log, and nowhere else in the run output.
@@ -195,6 +198,15 @@ def run_assessment(
         if not waves.inventory_documents:
             warnings.append("Migration waves: no document was classified as inventory, so no wave plan was produced.")
         audit.event("waves.planned", inventory_docs=len(waves.inventory_documents), systems=waves.total_systems)
+    checklist = build_checklist(requested, {d.ref.id: d.ref.name for d in docs}) if requested else None
+    if checklist is not None:
+        audit.event(
+            "requested_documents",
+            expected=checklist.expected,
+            found=checklist.found,
+            likely=checklist.likely,
+            missing=checklist.missing,
+        )
     usage = guarded.usage_summary() if guarded is not None else None
     if usage:
         extra["llm_usage"] = usage
@@ -215,6 +227,7 @@ def run_assessment(
         ),
         llm_provider=(guarded.name if guarded else "none"),
         migration_waves=waves,
+        requested_documents=checklist,
         extra=extra,
         warnings=warnings + [f"{d.ref.name}: {d.extraction_error}" for d in docs if d.extraction_error],
     )

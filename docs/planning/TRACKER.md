@@ -17,9 +17,9 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 | ING | Ingestion | 3 | 0 | 0 | 8 | 11 |
 | LLM | Model providers | 2 | 1 | 0 | 4 | 7 |
 | MIG | Portability and migration | 3 | 0 | 0 | 2 | 5 |
-| REC | Recommendations | 0 | 1 | 0 | 7 | 8 |
+| REC | Recommendations | 0 | 0 | 0 | 8 | 8 |
 | SCR | Scoring | 2 | 0 | 0 | 9 | 11 |
-| **All** | | 20 | 3 | 0 | 71 | 94 |
+| **All** | | 20 | 2 | 0 | 72 | 94 |
 
 ## By phase
 
@@ -122,7 +122,7 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `done` **REC-05** Migration wave planning (quick wins, core, legacy) from inventory documents (claude-code)
 - `done` **SCR-09** Industry profiles (healthcare, finance, public sector) (claude-code)
 
-### Phase 4: Agentic-AI depth and product polish (6/10 done)
+### Phase 4: Agentic-AI depth and product polish (7/10 done)
 
 - `done` **AGT-03** Questionnaire round trip (answer discovery questions, re-score) (claude-code)
 - `todo` **AGT-05** Agent evaluation set in CI (ADK evals)
@@ -131,7 +131,7 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `in_progress` **API-08** Run-to-run comparison (what moved the score since the last assessment) (claude-cowork)
 - `done` **ING-08** OCR for scanned PDFs and images (claude-code)
 - `done` **REC-06** Recommendation de-duplication across checks sharing a product (claude-code)
-- `in_progress` **REC-08** Requested-document checklist (which expected documents are missing from the pack) (claude-cowork)
+- `done` **REC-08** Requested-document checklist (which expected documents are missing from the pack) (claude-cowork)
 - `done` **SCR-05** Evaluation set of 20 synthetic document packs with expected scores (claude-code)
 - `todo` **SCR-06** Agentic-AI domain reviewed with two external practitioners
 
@@ -294,7 +294,7 @@ Owner hint: config/recommendations and src/readiness/recommend
 | REC-05 | Migration wave planning (quick wins, core, legacy) from inventory documents | done | 3 | claude-code | claude/nifty-mendel-lcqzeb | ING-07 | gcp_migration report has a wave table derived from classified inventory |
 | REC-06 | Recommendation de-duplication across checks sharing a product | done | 4 | claude-code | claude/nifty-mendel-lcqzeb | REC-01 | one action per product family with the checks it closes listed |
 | REC-07 | Wave planner reads tabular inventory rows only and never prints document text | done | 6 | claude-code | claude/festive-mayer-h8sisu | REC-05 | prose lines are not systems; system count on the realistic pack is within 10% of the CMDB export; a share-safe report contains no row text |
-| REC-08 | Requested-document checklist (which expected documents are missing from the pack) | in_progress | 4 | claude-cowork | claude/gate-b-engagement-terms | ING-10 | report lists the document types each profile expects and marks the ones not found |
+| REC-08 | Requested-document checklist (which expected documents are missing from the pack) | done | 4 | claude-cowork | claude/gate-b-engagement-terms | ING-10 | report lists the document types each profile expects and marks the ones not found |
 
 ### SCR: Scoring
 
