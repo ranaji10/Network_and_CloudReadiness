@@ -485,6 +485,83 @@
         "summary": "Submit Answers"
       }
     },
+    "/assessments/{run_id}/diff/{other}": {
+      "get": {
+        "description": "What changed from run `other` (the earlier one) to run `run_id` (API-08): the checks whose verdict moved,\nthe documents that moved them, and whether the two runs are like for like. Both runs must belong to the\ncaller's tenant. `format=md` returns the same comparison as Markdown.",
+        "operationId": "get_diff_assessments__run_id__diff__other__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "other",
+            "required": true,
+            "schema": {
+              "title": "Other",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "md"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Diff"
+      }
+    },
     "/assessments/{run_id}/report.md": {
       "get": {
         "operationId": "get_report_md_assessments__run_id__report_md_get",

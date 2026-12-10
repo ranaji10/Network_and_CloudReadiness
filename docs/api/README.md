@@ -19,6 +19,7 @@ bump the minor version before 1.0 and the major version after; see `docs/plannin
 | `GET /jobs/{id}` | Job status: queued, running, done (with `report_id`) or failed (with `error`) |
 | `GET /assessments/{id}` | Report as JSON |
 | `GET /assessments/{id}/report.md` | Report as Markdown |
+| `GET /assessments/{id}/diff/{other}` | What changed from run `other` (the earlier one) to run `id`: overall and per-area scores, every check whose verdict moved with the documents that are evidence now and were not before (and the reverse), each marked added, removed, changed or same, plus the documents added, removed or changed between the runs. `comparable` is false, with the reasons in `caveats`, when the runs differ in profile, profile version, tool version or judge. `?format=md` returns Markdown. Names, statuses and numbers only (API-08) |
 | `GET /assessments/{id}/report.pdf` | Report as PDF (`application/pdf`, `Content-Disposition: attachment`); rendered on demand from the stored JSON, never stored. 501 with an install hint when the deployment lacks the `pdf` extra |
 
 All routes except `/` and `/healthz` require a bearer token unless `READINESS_AUTH_DISABLED=true` (local use only).

@@ -17,6 +17,7 @@ GET  /jobs/{job_id}          job record (queued | running | done | failed)
 GET  /assessments/{id}       report JSON        (tenant-scoped)
 GET  /assessments/{id}/report.md               (tenant-scoped)
 GET  /assessments/{id}/report.pdf              (tenant-scoped; rendered on demand, needs the `pdf` extra)
+GET  /assessments/{id}/diff/{other}            what changed since run `other`: verdicts and the documents behind them
 POST /assessments/{id}/answers   store answers to the report's discovery questions (AGT-03)
 POST /assessments/{id}/rerun     re-assess the same source with the tenant's answers included
 
@@ -39,7 +40,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import HTMLResponse, PlainTextResponse, Response
@@ -59,6 +60,7 @@ from readiness.questionnaire import (
     validate_run_id,
 )
 from readiness.recommend.checklist import expected_for, load_requested_documents
+from readiness.report.diff import diff_reports, render_diff
 from readiness.report.pdf import PdfExportUnavailableError, render_pdf
 from readiness.scoring.profiles import list_profiles, load_profile
 
@@ -561,6 +563,30 @@ def get_report_md(run_id: str, principal: Principal = Depends(auth), settings: S
     if not store.exists(key):
         raise HTTPException(404, "unknown assessment")
     return store.get(key).decode()
+
+
+@app.get("/assessments/{run_id}/diff/{other}")
+def get_diff(
+    run_id: str,
+    other: str,
+    format: Literal["json", "md"] = "json",
+    principal: Principal = Depends(auth),
+    settings: Settings = Depends(settings_dep),
+):
+    """What changed from run `other` (the earlier one) to run `run_id` (API-08): the checks whose verdict moved,
+    the documents that moved them, and whether the two runs are like for like. Both runs must belong to the
+    caller's tenant. `format=md` returns the same comparison as Markdown."""
+    store = make_blob_store(_tenant_settings(settings, principal), "reports")
+    reports = []
+    for rid in (other, run_id):
+        key = _tenant_key(principal.tenant_id, rid, "report.json")
+        if not store.exists(key):
+            raise HTTPException(404, "unknown assessment")
+        reports.append(AssessmentReport.model_validate_json(store.get(key)))
+    diff = diff_reports(reports[0], reports[1])
+    if format == "md":
+        return PlainTextResponse(render_diff(diff), media_type="text/markdown")
+    return diff.model_dump(mode="json")
 
 
 @app.get(

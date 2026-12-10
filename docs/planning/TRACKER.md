@@ -9,7 +9,7 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 | Epic | Name | todo | in_progress | blocked | done | total |
 |---|---|---:|---:|---:|---:|---:|
 | AGT | Agents and ADK | 1 | 0 | 0 | 4 | 5 |
-| API | API and UI | 1 | 1 | 0 | 6 | 8 |
+| API | API and UI | 1 | 0 | 0 | 7 | 8 |
 | DOC | Docs and governance | 0 | 0 | 0 | 7 | 7 |
 | FND | Foundation | 0 | 0 | 0 | 8 | 8 |
 | GRD | Guardrails | 5 | 0 | 0 | 8 | 13 |
@@ -19,7 +19,7 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 | MIG | Portability and migration | 3 | 0 | 0 | 2 | 5 |
 | REC | Recommendations | 0 | 0 | 0 | 8 | 8 |
 | SCR | Scoring | 2 | 0 | 0 | 9 | 11 |
-| **All** | | 20 | 2 | 0 | 72 | 94 |
+| **All** | | 20 | 1 | 0 | 73 | 94 |
 
 ## By phase
 
@@ -122,13 +122,13 @@ Source of truth: `docs/planning/tracker/<EPIC>.yaml`. Phases are described in `d
 - `done` **REC-05** Migration wave planning (quick wins, core, legacy) from inventory documents (claude-code)
 - `done` **SCR-09** Industry profiles (healthcare, finance, public sector) (claude-code)
 
-### Phase 4: Agentic-AI depth and product polish (7/10 done)
+### Phase 4: Agentic-AI depth and product polish (8/10 done)
 
 - `done` **AGT-03** Questionnaire round trip (answer discovery questions, re-score) (claude-code)
 - `todo` **AGT-05** Agent evaluation set in CI (ADK evals)
 - `done` **API-03** Web UI (upload, progress, report view) (claude-code)
 - `done` **API-04** PDF export of the report (claude-code)
-- `in_progress` **API-08** Run-to-run comparison (what moved the score since the last assessment) (claude-cowork)
+- `done` **API-08** Run-to-run comparison (what moved the score since the last assessment) (claude-cowork)
 - `done` **ING-08** OCR for scanned PDFs and images (claude-code)
 - `done` **REC-06** Recommendation de-duplication across checks sharing a product (claude-code)
 - `done` **REC-08** Requested-document checklist (which expected documents are missing from the pack) (claude-cowork)
@@ -168,7 +168,7 @@ Owner hint: src/readiness/api and src/readiness/cli.py
 | API-05 | SSO for the UI and API | todo | 5 |  |  | API-03 | OIDC login; tokens issued per user; audit carries user id |
 | API-06 | Async assessments with job status endpoint | done | 2 | claude-code | claude/trusting-keller-qe5w65 | API-01 | POST returns 202 and a job id; GET /jobs/{id} reports progress |
 | API-07 | OpenAPI docs published and versioned | done | 2 | claude-code | claude/trusting-keller-qe5w65 | API-01 | /docs reachable behind auth; schema checked in CI |
-| API-08 | Run-to-run comparison (what moved the score since the last assessment) | in_progress | 4 | claude-cowork | claude/gate-b-engagement-terms | API-01 | GET /assessments/{id}/diff/{other} lists checks whose verdict changed and the documents that changed them |
+| API-08 | Run-to-run comparison (what moved the score since the last assessment) | done | 4 | claude-cowork | claude/gate-b-engagement-terms | API-01 | GET /assessments/{id}/diff/{other} lists checks whose verdict changed and the documents that changed them |
 
 ### DOC: Docs and governance
 

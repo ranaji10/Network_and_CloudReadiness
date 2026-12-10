@@ -124,6 +124,23 @@ def export_pdf(
 
 
 @app.command()
+def diff(
+    baseline: Path = typer.Argument(..., help="report.json of the earlier run"),
+    current: Path = typer.Argument(..., help="report.json of the later run"),
+    as_json: bool = typer.Option(False, "--json", help="Print the comparison as JSON instead of Markdown"),
+):
+    """What moved the score between two runs: changed verdicts and the documents behind them (API-08)."""
+    from readiness.models import AssessmentReport
+    from readiness.report.diff import diff_reports, render_diff
+
+    result = diff_reports(
+        AssessmentReport.model_validate_json(baseline.read_text()),
+        AssessmentReport.model_validate_json(current.read_text()),
+    )
+    typer.echo(result.model_dump_json(indent=1) if as_json else render_diff(result))
+
+
+@app.command()
 def answer(
     run_id: str = typer.Argument(..., help="Run id of the report whose discovery questions are being answered"),
     from_file: Path | None = typer.Option(
