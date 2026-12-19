@@ -76,6 +76,7 @@ def make_llm(settings: Settings, secrets: SecretStore | None = None) -> LLMProvi
             model=settings.llm_model or None,
             api_key=secrets.get("ANTHROPIC_API_KEY"),
             prompt_caching=settings.llm_prompt_caching,
+            timeout_seconds=settings.llm_request_timeout_seconds,
         )
     raise ValueError(f"Unknown llm provider {settings.llm_provider}")
 

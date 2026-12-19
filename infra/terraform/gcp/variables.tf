@@ -54,6 +54,18 @@ variable "llm_provider" {
   default     = "mock"
 }
 
+variable "llm_model" {
+  description = "Runtime READINESS_LLM_MODEL. Blank = the adapter default. See docs/decisions/ADR-20261219-default-judge-provider.md."
+  type        = string
+  default     = ""
+}
+
+variable "use_llm_judge" {
+  description = "Runtime READINESS_USE_LLM_JUDGE: refine rule verdicts with the model (redacted text only). Needs allow_llm_egress."
+  type        = bool
+  default     = false
+}
+
 variable "allow_llm_egress" {
   description = "Must be explicitly true before any real model is called (guardrail)."
   type        = bool

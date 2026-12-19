@@ -30,10 +30,14 @@ class AnthropicLLM:
         api_key: str | None = None,
         max_tokens: int = 16000,
         prompt_caching: bool = True,
+        timeout_seconds: float | None = None,
     ):
         import anthropic  # lazy: optional dependency
 
-        self._client = anthropic.Anthropic(api_key=api_key) if api_key else anthropic.Anthropic()
+        kwargs: dict[str, Any] = {"timeout": timeout_seconds} if timeout_seconds else {}
+        if api_key:
+            kwargs["api_key"] = api_key
+        self._client = anthropic.Anthropic(**kwargs)
         self.model = model or DEFAULT_MODEL
         self.max_tokens = max_tokens
         self.prompt_caching = prompt_caching
