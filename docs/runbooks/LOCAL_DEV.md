@@ -21,6 +21,9 @@ make check                      # what CI runs
 | Run tests | `make test` or `uv run pytest -q tests/test_scoring.py -k partial` |
 | Lint and format | `make lint`, `make fmt` |
 | Assess a folder | `uv run readiness assess ./data/<folder> --profile default --snippets` |
+| List the documents to ask a client for | `uv run readiness request-list --profile default` |
+| Hide the client's own names | `uv run readiness suggest-terms ./data/<folder>` to draft the list, then `uv run readiness assess ./data/<folder> --terms-file terms.yaml` (`docs/runbooks/REDACTION_REVIEW.md`) |
+| See what moved the score since the last run | `uv run readiness diff workspace/<tenant>/<old-run>/report.json workspace/<tenant>/<new-run>/report.json` |
 | Answer discovery questions, re-score | `uv run readiness answer <run-id> --check NS-PER-02 --answer "..."` then `uv run readiness assess ./data/<folder> --include-answers` |
 | Try a redaction rule | `uv run readiness redact some.txt --mode pseudonymize` |
 | List checks / profiles / controls | `uv run readiness checks cloud_readiness`, `readiness profiles`, `readiness controls backup` |

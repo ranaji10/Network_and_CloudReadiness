@@ -196,6 +196,7 @@ class RedactionSummary(BaseModel):
     mode: str
     counts: dict[str, int] = {}
     share_safe: bool = False  # mask mode, no snippets, opaque document labels (GRD-09)
+    engagement_terms: int = 0  # how many operator-supplied names and patterns were in force (GRD-13); never the names
 
 
 class WaveSystem(BaseModel):
@@ -228,6 +229,25 @@ class MigrationWavePlan(BaseModel):
     max_rows_per_wave: int
 
 
+class RequestedDocumentItem(BaseModel):
+    """One document of the request checklist (REC-08) and whether the pack holds it."""
+
+    id: str
+    title: str
+    area: str
+    status: Literal["found", "likely", "missing"]
+    documents: list[str] = []  # names of the pack documents that matched, as this run may show them
+    contains: str = ""  # what the document should hold; shown for the missing ones
+
+
+class RequestedDocuments(BaseModel):
+    items: list[RequestedDocumentItem]
+    expected: int
+    found: int
+    likely: int
+    missing: int
+
+
 class AssessmentReport(BaseModel):
     id: str
     tenant_id: str
@@ -244,5 +264,7 @@ class AssessmentReport(BaseModel):
     redaction: RedactionSummary
     llm_provider: str
     migration_waves: MigrationWavePlan | None = None
+    # Which of the documents we ask for are in the pack (REC-08). None when the deployment has no checklist.
+    requested_documents: RequestedDocuments | None = None
     warnings: list[str] = []
     extra: dict[str, Any] = {}

@@ -9,6 +9,10 @@ redaction rules do not remove names of people, organisations, sites or unqualifi
 the fictional pack left the company name in 642 places), so no client pack goes through this until GRD-04 is
 signed off. `READINESS_ALLOW_LLM_EGRESS` stays `false` everywhere except the shell you run this in.
 
+For the fictional pack, run with its term list so the comparison is made on the text a model would really be
+given: `export READINESS_ENGAGEMENT_TERMS_FILE=tests/evals/realistic/aamar_mach/engagement_terms.yaml`
+(`docs/runbooks/REDACTION_REVIEW.md`).
+
 ## What is compared
 
 Same pack, same answer key, same prompts, same documents selected per pillar (the selection is deterministic).
@@ -46,6 +50,16 @@ provider whose two runs disagree on many checks is telling you something. Add a 
 per provider (`READINESS_LLM_MODEL`) so the comparison is not one data point each. `runs.jsonl` holds one line
 per run; `python -c "import json,sys; [print(json.loads(l)) for l in open('runs.jsonl')]"` or a spreadsheet
 turns it into the table for the decision record.
+
+Practical notes from the first runs (2026-12-11, `docs/decisions/ADR-20261211-judge-provider-gemini-measured.md`):
+
+- Model ids that exist on Vertex AI today: `gemini-3.8-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`,
+  `gemini-4-argon`. Check the model-versions page before a run; a retired id returns 404.
+- From Cloud Shell, Vertex AI works with the shell's own credentials: set `GOOGLE_CLOUD_PROJECT`, leave
+  `GEMINI_API_KEY` unset, and no key ever exists. Run with `nohup ... &`; a run takes 7 to 12 minutes.
+- One request in six runs never returned. `READINESS_LLM_REQUEST_TIMEOUT_SECONDS` (default 300) now ends such
+  a call with an error; run that model again.
+- Different models can run side by side; the selection of documents is the same for each.
 
 ## Reading the result
 

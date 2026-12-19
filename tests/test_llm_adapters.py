@@ -75,4 +75,29 @@ def test_gemini_records_cached_content_tokens():
     assert isinstance(llm.generate_structured("SYSTEM", "prompt", JudgeBatch), JudgeBatch)
     assert sent["config"]["system_instruction"] == "SYSTEM" and sent["contents"] == "prompt"
     u = llm.last_usage
-    assert u is not None and u.input_tokens == 200 and u.cache_read_input_tokens == 150 and u.total_tokens == 220
+    # the prompt count includes the cached part: 50 fresh + 150 read from cache, never 200 + 150
+    assert u is not None and u.input_tokens == 50 and u.cache_read_input_tokens == 150 and u.total_tokens == 220
+    assert u.output_tokens == 20
+
+
+def test_gemini_counts_thinking_tokens_as_output():
+    llm = GeminiLLM.__new__(GeminiLLM)
+    meta = SimpleNamespace(prompt_token_count=1000, candidates_token_count=40, total_token_count=1640)
+    meta.thoughts_token_count = 600
+    resp = SimpleNamespace(usage_metadata=meta, parsed=JudgeBatch(verdicts=[]), text="{}")
+    llm._client = SimpleNamespace(models=SimpleNamespace(generate_content=lambda **kwargs: resp))
+    llm.model, llm.last_usage = "gemini-test", None
+    llm.generate_structured("SYSTEM", "prompt", JudgeBatch)
+    u = llm.last_usage
+    assert u is not None and (u.input_tokens, u.output_tokens, u.total_tokens) == (1000, 640, 1640)
+
+
+def test_gemini_client_is_built_with_a_request_timeout(monkeypatch):
+    """A request the service never answers must fail, not stall the run (seen on the first LLM-07 runs)."""
+    genai = pytest.importorskip("google.genai")
+    built: dict = {}
+    monkeypatch.setattr(genai, "Client", lambda **kwargs: built.update(kwargs) or SimpleNamespace())
+    GeminiLLM(project="p", timeout_seconds=42)
+    assert built["vertexai"] is True and built["http_options"].timeout == 42_000
+    GeminiLLM(api_key="k")
+    assert built["api_key"] == "k" and built["http_options"].timeout == 300_000

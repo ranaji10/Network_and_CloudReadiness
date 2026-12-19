@@ -60,6 +60,16 @@ Close the evidence gaps the report lists under *Discovery*: `uv run readiness an
 (or `--from answers.yaml`), then `uv run readiness assess /path/to/client-docs --include-answers` re-scores with the
 answers as one more document (API: `POST /assessments/{id}/answers` and `/rerun`).
 
+Around an assessment:
+
+- Before: `uv run readiness request-list --profile default` prints the documents to ask the client for; the
+  report then says which of them the pack holds (section 2a).
+- The client's own names (organisation, sites, people, host-name families) are hidden with an engagement term
+  list: `uv run readiness suggest-terms /path/to/client-docs` drafts it, `--terms-file terms.yaml` applies it
+  (`docs/runbooks/REDACTION_REVIEW.md`). Do this before any real model sees the pack.
+- After a second run: `uv run readiness diff <old report.json> <new report.json>` (API:
+  `GET /assessments/{id}/diff/{other}`) shows which verdicts moved and which documents moved them.
+
 ## Repository map
 
 | Path | What it is |

@@ -11,7 +11,7 @@
   main { max-width:960px; margin:0 auto; padding:24px 16px }
   h1 { font-size:22px; margin:0 0 4px } .sub { color:var(--muted); margin:0 0 20px }
   .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:16px }
-  label { display:block; font-weight:600; margin:10px 0 4px } input,select { width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg) }
+  label { display:block; font-weight:600; margin:10px 0 4px } input,select,textarea { width:100%; padding:8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--fg) }
   button { background:var(--accent); color:#fff; border:0; border-radius:6px; padding:10px 16px; font-weight:600; cursor:pointer; margin-top:14px } button[disabled]{opacity:.6}
   table { width:100%; border-collapse:collapse; margin-top:8px } th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line) } td.num{ text-align:right }
   .grade-A,.grade-B{color:var(--ok)} .grade-C{color:var(--warn)} .grade-D{color:var(--bad)}
@@ -29,6 +29,8 @@
     <input id="files" type="file" multiple required>
     <label for="profile">Scoring profile</label>
     <select id="profile"></select>
+    <label for="terms">Names to hide <span class="note">(optional, one per line: the organisation, its sites, people and systems. They are replaced by placeholders in the report and in anything a model sees.)</span></label>
+    <textarea id="terms" rows="3" autocomplete="off" spellcheck="false" placeholder="Example Holdings&#10;EXH-DC1"></textarea>
     <label for="token">API token <span class="note">(leave empty if the server runs with auth disabled)</span></label>
     <input id="token" type="password" autocomplete="off" placeholder="Bearer token">
     <button id="go" type="submit">Assess</button>
@@ -69,6 +71,7 @@
     ev.preventDefault();
     const fd = new FormData();
     for (const f of $('files').files) fd.append('files', f);
+    for (const t of $('terms').value.split('\n').map(s => s.trim()).filter(Boolean)) fd.append('engagement_terms', t);
     $('go').disabled = true; $('status').textContent = 'Assessing…'; $('scores').hidden = true; $('report').hidden = true;
     try {
       const r = await fetch('assessments/upload?profile=' + encodeURIComponent($('profile').value), { method: 'POST', body: fd, headers: headers() });

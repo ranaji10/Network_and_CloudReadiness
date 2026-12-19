@@ -105,6 +105,9 @@ folder the client shares (`docs/security/DEPLOYMENT_POSTURE.md`). The rules belo
 
 - Run with `READINESS_PROVIDER=local` and `READINESS_LLM_PROVIDER=mock` unless the client has approved model use in writing.
 - Keep `READINESS_REDACTION_MODE=pseudonymize` (default). Use `--snippets` only for a report that stays with the client.
+- Write the engagement term list (the client's name, brands, sites, people and host-name families) and run with
+  `--terms-file`: `docs/runbooks/REDACTION_REVIEW.md`. The file is client-confidential: it lives with the
+  engagement, is never committed and is deleted with the engagement's data.
 - Use `--share-safe` for any report that leaves the tenant (section above); never share a report that names documents.
 - Keep `pseudonym_mapping.local.json` on the analyst machine. Do not attach it to e-mail, tickets or shared drives.
 - Hand the client the report; do not keep extracted text longer than the engagement needs.

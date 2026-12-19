@@ -119,6 +119,7 @@ def test_share_safe_report_hides_names_and_pseudonyms(settings, fixtures_dir):
     fixture_names = {p.name for p in (fixtures_dir / "synthetic_acme").iterdir()}
     assert len(fixture_names) == 6
     assert not any(name in rendered for name in fixture_names)
+    assert "synthetic_acme" not in rendered and "source_uri" not in report.extra  # nor where they came from
     assert report.redaction.mode == "mask" and report.redaction.share_safe
     label = re.compile(r"doc-[0-9a-f]{6}")
     assert all(label.fullmatch(d.name) and d.uri == f"share-safe://{d.name}" for d in report.documents)

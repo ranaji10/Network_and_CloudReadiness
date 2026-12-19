@@ -21,6 +21,8 @@ locals {
     GOOGLE_CLOUD_PROJECT                = var.project_id
     GOOGLE_CLOUD_LOCATION               = "global"
     READINESS_LLM_PROVIDER              = var.llm_provider
+    READINESS_LLM_MODEL                 = var.llm_model
+    READINESS_USE_LLM_JUDGE             = tostring(var.use_llm_judge)
     READINESS_ALLOW_LLM_EGRESS          = tostring(var.allow_llm_egress)
     READINESS_REDACTION_MODE            = var.redaction_mode
     READINESS_GCS_BUCKET_UPLOADS        = google_storage_bucket.uploads.name

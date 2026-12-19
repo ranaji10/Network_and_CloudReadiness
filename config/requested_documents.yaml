@@ -1,0 +1,335 @@
+# The documents we ask a client for before an assessment (REC-08). The report lists the ones the profile expects
+# and marks those not found in the pack, so the client hears "these six are missing" before reading a score.
+#
+# Per document:
+#   id        stable id, RD-<AREA>-<nn>
+#   title     what the client is asked for, in their words
+#   area      heading the checklist is grouped under
+#   classes   document classes (models.DocClass) such a document normally gets; used for the "likely" match
+#   domains   scoring domains that need it; a profile expects the document when it scores one of them
+#   contains  one line on what it should hold, shown to the client for every missing document
+#   match     regular expressions (case-insensitive) tried against the file name with separators turned into
+#             spaces -> FOUND; tried against the opening of a document of one of `classes` -> LIKELY
+# A topic covered inside a broader document ("IT handbook") shows as not found here even though the checks may
+# still find its content: the list is about what was delivered, the scores are about what it says.
+version: 1
+documents:
+  # --- Network ---
+  - id: RD-NET-01
+    title: Network topology diagram
+    area: Network
+    classes: [network, architecture]
+    domains: [network_security, cloud_readiness]
+    contains: Current-state diagram with text labels (sites, zones, firewalls, links). Export with selectable text, not a flattened image, or OCR has to guess.
+    match: ['network (topolog|diagram)', 'topology diagram', '\btopology\b']
+  - id: RD-NET-02
+    title: IP address and CIDR plan
+    area: Network
+    classes: [network]
+    domains: [network_security, cloud_readiness]
+    contains: Subnets per site and environment, VLANs, reserved ranges, and any range already used in a cloud. A spreadsheet, not a picture.
+    match: ['ip address', '\bcidr\b', 'ip (plan|schema|scheme)', 'subnet (plan|list)', '\bipam\b']
+  - id: RD-NET-03
+    title: Firewall rule set export or last rule review
+    area: Network
+    classes: [network]
+    domains: [network_security]
+    contains: Rule export (source, destination, service, action, owner) or the report of the last rule review with its date.
+    match: ['firewall.{0,20}(rule|review|polic)', 'rule ?set', 'rule review']
+  - id: RD-NET-04
+    title: Internet edge and WAF / DDoS design
+    area: Network
+    classes: [network, architecture]
+    domains: [network_security]
+    contains: 'What sits in front of public applications: NGFW, WAF, CDN, DDoS protection, TLS termination.'
+    match: ['internet edge', '\bwaf\b', '\bddos\b', '(perimeter|edge) (design|security)']
+  - id: RD-NET-05
+    title: Remote access (VPN / zero trust) design
+    area: Network
+    classes: [network, identity]
+    domains: [network_security]
+    contains: VPN or ZTNA product, who may connect, MFA enforcement, split tunnelling policy.
+    match: ['remote access', '\bvpn\b', '\bztna\b', 'zero trust']
+  - id: RD-NET-06
+    title: Wireless standard
+    area: Network
+    classes: [network]
+    domains: [network_security]
+    contains: Corporate vs guest SSIDs, WPA2/3-Enterprise, 802.1X, guest isolation.
+    match: ['wireless', 'wi-?fi', '\bwlan\b']
+  - id: RD-NET-07
+    title: WAN / connectivity plan for hybrid
+    area: Network
+    classes: [network]
+    domains: [network_security, cloud_readiness]
+    contains: 'Site-to-cloud connectivity: VPN, interconnect, bandwidth, latency, redundancy of links.'
+    match: ['\bwan\b', 'sd-?wan', 'hybrid connectivity', 'connectivity plan', 'interconnect']
+  # --- Architecture ---
+  - id: RD-ARC-01
+    title: High level and low level design (HLD / LLD)
+    area: Architecture
+    classes: [architecture]
+    domains: [cloud_readiness]
+    contains: System landscape, tiers, load balancers, Kubernetes or VM hosting, environments.
+    match: ['(high|low).{0,12}level design', '\bhld\b', '\blld\b', '(solution|system|technical) design', 'architecture (overview|description|document)']
+  - id: RD-ARC-02
+    title: Application portfolio
+    area: Architecture
+    classes: [architecture, inventory]
+    domains: [cloud_readiness]
+    contains: One row per application with owner, criticality, hosting, technology, dependencies and interfaces.
+    match: ['application portfolio', 'app(lication)?s? (inventory|catalogue|catalog|list|register)', '\bportfolio\b']
+  - id: RD-ARC-03
+    title: DNS and certificate management
+    area: Architecture
+    classes: [architecture, network]
+    domains: [network_security, cloud_readiness]
+    contains: DNS zones and providers, internal vs external resolution, certificate issuance and renewal.
+    match: ['\bdns\b', 'certificate management', '\bpki\b']
+  # --- Security policy ---
+  - id: RD-SEC-01
+    title: Information security policy
+    area: Security policy
+    classes: [security_policy]
+    domains: [network_security]
+    contains: Scope, roles, acceptable use, access control, encryption, logging requirements.
+    match: ['information security policy', 'infosec policy', '(cyber ?)?security policy', '\bisms\b']
+  - id: RD-SEC-02
+    title: Hardening baseline / build standard
+    area: Security policy
+    classes: [security_policy]
+    domains: [network_security]
+    contains: OS and middleware baselines (CIS or equivalent), configuration management.
+    match: ['hardening', 'build standard', '(security|configuration) baseline', 'cis benchmark']
+  - id: RD-SEC-03
+    title: Vulnerability management and patching procedure
+    area: Security policy
+    classes: [security_policy, operations]
+    domains: [network_security]
+    contains: Scanning tool, cadence, SLAs per severity, exception process.
+    match: ['vulnerabilit', 'patch(ing| management)']
+  - id: RD-SEC-04
+    title: Incident response plan and last exercise report
+    area: Security policy
+    classes: [security_policy]
+    domains: [network_security]
+    contains: Roles, severity model, escalation, and the date and findings of the last tabletop or real incident review.
+    match: ['incident (response|management)', '\bir plan\b', 'tabletop']
+  - id: RD-SEC-05
+    title: Access review procedure
+    area: Security policy
+    classes: [security_policy, identity]
+    domains: [network_security]
+    contains: How and how often user and privileged access is reviewed, with the evidence of the last review.
+    match: ['access (review|recertification|certification)', 'entitlement review']
+  # --- Compliance and audit ---
+  - id: RD-CMP-01
+    title: SOC 2 / ISO 27001 / PCI DSS report or certificate
+    area: Compliance and audit
+    classes: [compliance_audit]
+    domains: [network_security, cloud_readiness]
+    contains: Latest audit report, statement of applicability or certificate, with scope.
+    match: ['soc ?[12]\b', 'iso ?27001', 'pci[- ]?dss', 'attestation', 'statement of applicability', 'audit report']
+  - id: RD-CMP-02
+    title: CAIQ or security questionnaire answers
+    area: Compliance and audit
+    classes: [compliance_audit]
+    domains: [network_security, cloud_readiness]
+    contains: A completed CSA CAIQ, SIG or customer security questionnaire, the most recent one.
+    match: ['\bcaiq\b', 'security questionnaire', '\bccm\b', '\bsig\b questionnaire']
+  - id: RD-CMP-03
+    title: Regulatory obligations register
+    area: Compliance and audit
+    classes: [compliance_audit]
+    domains: [network_security, cloud_readiness, agentic_ai_readiness]
+    contains: Laws, regulations and contractual obligations that apply, with owner and any data-residency constraint.
+    match: ['regulatory', 'obligations register', '(compliance|legal) register']
+  # --- Inventory ---
+  - id: RD-INV-01
+    title: Server / VM inventory
+    area: Inventory
+    classes: [inventory]
+    domains: [cloud_readiness]
+    contains: 'One row per server or VM: host, OS and version, vCPU, RAM, storage, environment, application, criticality. CSV or XLSX, not a PDF.'
+    match: ['(server|vm|virtual machine|host).{0,12}(inventory|list|register)', '\bcmdb\b', 'asset (inventory|list|register)']
+  - id: RD-INV-02
+    title: Utilisation report
+    area: Inventory
+    classes: [inventory]
+    domains: [cloud_readiness]
+    contains: CPU, memory and storage use per server over at least 30 days (average and peak), for right-sizing.
+    match: ['utili[sz]ation', '(capacity|performance) report', 'right-?sizing']
+  - id: RD-INV-03
+    title: Software licence inventory
+    area: Inventory
+    classes: [contract_license, inventory]
+    domains: [cloud_readiness]
+    contains: Products, editions, metric, quantity owned and deployed, renewal dates, and whether the licence may move to a cloud.
+    match: ['licen[cs]e (inventory|register|list|position)', 'software (inventory|asset)']
+  # --- Data and storage ---
+  - id: RD-DAT-01
+    title: Database inventory
+    area: Data and storage
+    classes: [data_storage, inventory]
+    domains: [cloud_readiness]
+    contains: One row per database with engine and version, size, host, application, criticality, replication.
+    match: ['(database|db) (inventory|list|register|estate)']
+  - id: RD-DAT-02
+    title: Storage and file share inventory
+    area: Data and storage
+    classes: [data_storage, inventory]
+    domains: [cloud_readiness]
+    contains: Arrays, NAS and file shares with capacity, used space, protocol, owner and growth.
+    match: ['storage.{0,24}(inventory|list|register)', 'file share', '\bnas\b inventory']
+  - id: RD-DAT-03
+    title: Data classification register
+    area: Data and storage
+    classes: [data_storage, compliance_audit]
+    domains: [network_security, cloud_readiness, agentic_ai_readiness]
+    contains: Data sets with classification level, owner, location, personal or regulated data, retention.
+    match: ['data classification', 'classification register', '(information|data) asset register']
+  - id: RD-DAT-04
+    title: Data platform / catalogue description
+    area: Data and storage
+    classes: [data_storage, ai_ml]
+    domains: [cloud_readiness, agentic_ai_readiness]
+    contains: Warehouse or lakehouse, catalogue tool, lineage and data-quality practice, document or vector search.
+    match: ['data platform', 'data catalog(ue)?', 'lakehouse', 'data (warehouse|lake)']
+  # --- Identity ---
+  - id: RD-IAM-01
+    title: Identity architecture (AD / Entra / Okta)
+    area: Identity
+    classes: [identity]
+    domains: [network_security, cloud_readiness]
+    contains: Directories, federation, SSO coverage, identity provider for cloud and SaaS.
+    match: ['identity (architecture|design|platform|overview)', 'active directory', '\bentra\b', '\bokta\b', '\biam\b (architecture|design)']
+  - id: RD-IAM-02
+    title: MFA and privileged access standard
+    area: Identity
+    classes: [identity, security_policy]
+    domains: [network_security]
+    contains: Who must use MFA, methods, PAM tooling, break-glass accounts.
+    match: ['\bmfa\b', 'multi.?factor', 'privileged access', '\bpam\b (standard|policy)']
+  - id: RD-IAM-03
+    title: Service account and secrets register
+    area: Identity
+    classes: [identity]
+    domains: [network_security, agentic_ai_readiness]
+    contains: Service and machine accounts with owner, where the secret is kept, rotation date and privileges.
+    match: ['service account', 'secrets? (register|inventory|management)', '(machine|non.?human) identit']
+  # --- Backup and DR ---
+  - id: RD-BDR-01
+    title: Backup policy
+    area: Backup and DR
+    classes: [backup_dr]
+    domains: [network_security, cloud_readiness]
+    contains: Scope, schedule, retention, offsite or immutable copies, encryption of backups.
+    match: ['back-?up']
+  - id: RD-BDR-02
+    title: Disaster recovery plan and last restore test
+    area: Backup and DR
+    classes: [backup_dr]
+    domains: [network_security, cloud_readiness]
+    contains: RPO and RTO per system, DR site or cloud, date and result of the last restore or failover test.
+    match: ['disaster recovery', '\bdr plan\b', '\bdrp\b', 'business continuity', '(restore|failover) test']
+  # --- Contracts and licences ---
+  - id: RD-CON-01
+    title: Enterprise agreements and support contracts
+    area: Contracts and cost
+    classes: [contract_license]
+    domains: [cloud_readiness]
+    contains: 'Vendor agreements that affect migration: Microsoft, Oracle, VMware, hardware support end dates.'
+    match: ['enterprise agreement', 'support contract', 'contracts? register', '\bagreements\b']
+  - id: RD-CON-02
+    title: Infrastructure cost baseline / TCO
+    area: Contracts and cost
+    classes: [contract_license]
+    domains: [cloud_readiness]
+    contains: Yearly run cost of the current estate by category (hardware, licences, facilities, people, network).
+    match: ['cost baseline', '\btco\b', 'total cost of ownership', 'infrastructure cost']
+  - id: RD-CON-03
+    title: Cloud cost governance policy
+    area: Contracts and cost
+    classes: [contract_license, operations]
+    domains: [cloud_readiness]
+    contains: Budgets, tagging standard, FinOps owner, approval for new spend. State if none exists.
+    match: ['cost governance', '\bfinops\b', 'cloud cost', 'tagging (standard|policy)']
+  # --- Operations ---
+  - id: RD-OPS-01
+    title: Monitoring, logging and SIEM design
+    area: Operations
+    classes: [operations]
+    domains: [network_security]
+    contains: Tools, what is logged, retention, alerting, IDS / IPS coverage.
+    match: ['monitoring', 'logging', '\bsiem\b', 'observability']
+  - id: RD-OPS-02
+    title: Runbooks and change management procedure
+    area: Operations
+    classes: [operations]
+    domains: [network_security, cloud_readiness]
+    contains: Operational runbooks, change approval flow, maintenance windows.
+    match: ['runbooks?', 'change (management|control)']
+  - id: RD-OPS-03
+    title: IaC and CI/CD description
+    area: Operations
+    classes: [operations]
+    domains: [cloud_readiness, agentic_ai_readiness]
+    contains: Repositories, Terraform or similar, pipelines, environments, deployment frequency.
+    match: ['\biac\b', 'infrastructure as code', 'ci ?/? ?cd', 'devops', 'pipelines?']
+  - id: RD-OPS-04
+    title: Team skills and change plan
+    area: Operations
+    classes: [operations]
+    domains: [cloud_readiness]
+    contains: Cloud certifications, training plan, operating model after migration.
+    match: ['skills', 'training plan', 'change plan', 'operating model']
+  # --- AI and ML ---
+  - id: RD-AI-01
+    title: AI acceptable use / responsible AI policy
+    area: AI and ML
+    classes: [ai_ml, security_policy]
+    domains: [agentic_ai_readiness]
+    contains: Permitted tools and data, prohibited uses, human oversight rules, approval gates for agent actions.
+    match: ['\bai\b.{0,24}(acceptable use|policy|governance)', 'responsible ai', 'generative ai policy']
+  - id: RD-AI-02
+    title: AI risk assessment or DPIA template and examples
+    area: AI and ML
+    classes: [ai_ml, compliance_audit]
+    domains: [agentic_ai_readiness]
+    contains: Process for assessing new AI use cases, with one completed example.
+    match: ['\bai\b risk', '\bdpia\b', 'impact assessment', 'ai use.?case (assessment|intake)']
+  - id: RD-AI-03
+    title: Model and agent inventory
+    area: AI and ML
+    classes: [ai_ml, inventory]
+    domains: [agentic_ai_readiness]
+    contains: Models and agents in use with owner, provider, version, data they touch, tools they may call and approval status.
+    match: ['model.{0,14}(inventory|register|registry)', 'agent (inventory|register)', '\bai\b (inventory|register|system register)']
+  - id: RD-AI-04
+    title: API catalogue and gateway design
+    area: AI and ML
+    classes: [architecture, ai_ml]
+    domains: [agentic_ai_readiness, cloud_readiness]
+    contains: APIs with owner, authentication, rate limits and data classification, and the gateway in front of them.
+    match: ['\bapi\b (catalog(ue)?|inventory|gateway|register)', 'gateway design']
+  - id: RD-AI-05
+    title: AI platform and compute description
+    area: AI and ML
+    classes: [ai_ml]
+    domains: [agentic_ai_readiness]
+    contains: Managed AI platform (Vertex AI, Bedrock, Azure OpenAI), GPU or elastic compute, MCP or orchestration frameworks.
+    match: ['\b(ai|ml)\b platform', '\bai\b.{0,12}compute', '\bgpu\b']
+  - id: RD-AI-06
+    title: Vendor and model provider due diligence
+    area: AI and ML
+    classes: [ai_ml, compliance_audit]
+    domains: [agentic_ai_readiness]
+    contains: Data-use terms, residency, retention and training opt-outs for each AI vendor.
+    match: ['due diligence', 'model provider', '\bai\b vendor', 'vendor (risk )?assessment']
+  - id: RD-AI-07
+    title: Agent security and evaluation practice
+    area: AI and ML
+    classes: [ai_ml]
+    domains: [agentic_ai_readiness]
+    contains: Prompt-injection and DLP controls, audit trail of agent actions, evaluation before and after release.
+    match: ['agent.{0,14}(security|evaluation)', 'prompt.?injection', 'red.?team', '(llm|\bai\b) security']

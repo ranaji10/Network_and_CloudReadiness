@@ -21,6 +21,16 @@
       },
       "AssessRequest": {
         "properties": {
+          "engagement_terms": {
+            "default": [],
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Engagement Terms",
+            "type": "array"
+          },
           "include_answers": {
             "default": false,
             "title": "Include Answers",
@@ -54,6 +64,13 @@
       },
       "Body_create_from_upload_assessments_upload_post": {
         "properties": {
+          "engagement_terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Engagement Terms",
+            "type": "array"
+          },
           "files": {
             "items": {
               "contentMediaType": "application/octet-stream",
@@ -71,6 +88,13 @@
       },
       "Body_create_job_from_upload_jobs_upload_post": {
         "properties": {
+          "engagement_terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Engagement Terms",
+            "type": "array"
+          },
           "files": {
             "items": {
               "contentMediaType": "application/octet-stream",
@@ -128,6 +152,16 @@
       },
       "RerunRequest": {
         "properties": {
+          "engagement_terms": {
+            "default": [],
+            "items": {
+              "maxLength": 120,
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Engagement Terms",
+            "type": "array"
+          },
           "include_evidence_snippets": {
             "default": false,
             "title": "Include Evidence Snippets",
@@ -449,6 +483,83 @@
           }
         },
         "summary": "Submit Answers"
+      }
+    },
+    "/assessments/{run_id}/diff/{other}": {
+      "get": {
+        "description": "What changed from run `other` (the earlier one) to run `run_id` (API-08): the checks whose verdict moved,\nthe documents that moved them, and whether the two runs are like for like. Both runs must belong to the\ncaller's tenant. `format=md` returns the same comparison as Markdown.",
+        "operationId": "get_diff_assessments__run_id__diff__other__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "other",
+            "required": true,
+            "schema": {
+              "title": "Other",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "default": "json",
+              "enum": [
+                "json",
+                "md"
+              ],
+              "title": "Format",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Diff"
       }
     },
     "/assessments/{run_id}/report.md": {
@@ -884,6 +995,60 @@
           }
         },
         "summary": "Profiles"
+      }
+    },
+    "/profiles/{profile_id}/requested-documents": {
+      "get": {
+        "description": "The documents a client is asked for under this profile (REC-08): what to request before an assessment.",
+        "operationId": "requested_documents_profiles__profile_id__requested_documents_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Requested Documents"
       }
     }
   }

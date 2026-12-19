@@ -4,6 +4,24 @@
 #       identifier -> same as pii; pseudonyms are stable within a run so the analysis stays coherent.
 # Order matters: more specific patterns first.
 version: 1
+# Words that are never part of a name for `readiness suggest-terms` (GRD-13): a capitalised phrase made only of
+# these is a heading, not a candidate. Extend freely; it changes the reviewer's list, never the redaction.
+suggest_stopwords: [the, a, an, and, or, of, for, in, "on", to, by, with, from, at, as, is, are, not, "no", "yes",
+  information, security, policy, policies, standard, standards, procedure, procedures, plan, plans, report,
+  reports, review, reviews, register, inventory, design, architecture, overview, summary, description, document,
+  documents, control, controls, access, management, network, networks, cloud, data, backup, recovery, disaster,
+  incident, response, risk, assessment, service, services, account, accounts, system, systems, application,
+  applications, server, servers, storage, database, databases, identity, privileged, remote, wireless, internet,
+  edge, firewall, rule, rules, change, changes, monitoring, logging, operations, compliance, audit, vendor,
+  vendors, model, models, agent, agents, platform, compute, cost, governance, licence, licences, license,
+  licenses, contract, contracts, support, team, skills, training, version, date, owner, approver, status, scope,
+  purpose, table, figure, appendix, section, page, total, notes, january, february, march, april, may, june,
+  july, august, september, october, november, december, monday, tuesday, wednesday, thursday, friday, saturday,
+  sunday, high, medium, low, critical, tier, production, test, development, current, target, state, level,
+  key, public, private, internal, external, confidential, restricted, general, business, continuity, impact,
+  analysis, test, results, last, next, open, closed, draft, approved, google, amazon, microsoft, azure, aws,
+  windows, linux, oracle, kubernetes, engine, run, sql, active, directory, zero, trust, multi, factor,
+  authentication, single, sign, load, balancer, virtual, machine, machines, private, link, connect]
 rules:
   - name: private_key_block
     kind: secret
